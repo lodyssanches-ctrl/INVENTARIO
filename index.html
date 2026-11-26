@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Inventario v3.9 (Operaciones) - Drive</title>
+    <title>Control de Inventario v3.10 (Operaciones) - Drive</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -1174,16 +1174,20 @@
             } catch (e) {}
         }
 
-        function saveInventory() {
+        function saveInventory(reasonLabel = '') {
             const now = new Date();
             const timeStr = now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }) + ' ' +
                             now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
                 localStorage.setItem(STORAGE_KEY + '_last_saved', timeStr);
+                localStorage.setItem(CHANGELOG_STORAGE_KEY, JSON.stringify(changelog));
             } catch (e) {}
             syncUrlHash(timeStr);
             updateAutoSaveBadge(timeStr);
+            if (reasonLabel) {
+                showToast(`${reasonLabel} • Guardado ${timeStr}`);
+            }
         }
 
         function updateAutoSaveBadge(timeStr) {
@@ -2123,10 +2127,9 @@
                     `Agregado ${vehicleData.brand} ${vehicleData.model} (${vehicleData.plate || 'Sin placa'})`,
                     `${vehicleData.category} • ${vehicleData.location}`
                 );
-                showToast('Vehículo agregado y enlace sincronizado');
             }
 
-            saveInventory();
+            saveInventory(id ? 'Vehículo actualizado y guardado' : 'Vehículo agregado y guardado');
             closeVehicleModal();
             refreshDashboard();
         }
@@ -2153,7 +2156,6 @@
             btn.onclick = () => {
                 const removed = inventory.find(v => v.id === id);
                 inventory = inventory.filter(v => v.id !== id);
-                saveInventory();
                 if (removed) {
                     addModificationLog(
                         'eliminar',
@@ -2161,9 +2163,9 @@
                         `${removed.category} • ${removed.location || 'Sin especificar'}`
                     );
                 }
+                saveInventory('Vehículo eliminado y guardado');
                 closeConfirmModal();
                 refreshDashboard();
-                showToast('Vehículo eliminado y enlace actualizado');
             };
 
             modal.classList.remove('hidden');
