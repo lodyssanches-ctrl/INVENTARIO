@@ -1,2390 +1,1004 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Inventario v3.10 (Operaciones) - Drive</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #ffffff;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .table-container {
-            max-height: 68vh;
-            overflow-y: auto;
-        }
-        thead th {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background-color: #f8fafc;
-            box-shadow: inset 0 -1px 0 #e2e8f0;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Inventario de Vehículos | Flota Corporativa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f0f9ff;
+      color: #0c4a6e;
+    }
+    .card-sky {
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.08);
+    }
+    .brand-btn {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .brand-btn:hover {
+      transform: translateY(-1px);
+      border-color: #38bdf8;
+    }
+    .brand-btn.active {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+      color: #ffffff;
+      border-color: #0369a1;
+      box-shadow: 0 6px 16px -3px rgba(2, 132, 199, 0.35);
+    }
+    .brand-btn.active .brand-badge {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .kpi-btn {
+      transition: all 0.2s ease;
+      cursor: pointer;
+      text-align: left;
+    }
+    .kpi-btn:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      box-shadow: 0 8px 18px -4px rgba(2, 132, 199, 0.16);
+    }
+    .kpi-btn.active {
+      background-color: #e0f2fe;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+    }
+    .pulse-dot {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+  </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col bg-white">
+<body class="min-h-screen pb-12">
 
-    <!-- Shared Link Banner -->
-    <div id="shared-banner" class="hidden bg-blue-600 text-white px-4 py-2 text-xs sm:text-sm">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <i data-lucide="link" class="w-4 h-4 text-blue-200 shrink-0"></i>
-                <span><strong>Vista desde enlace compartido:</strong> Cargada la última actualización (<span id="shared-timestamp"></span>).</span>
-            </div>
-            <button type="button" onclick="document.getElementById('shared-banner').classList.add('hidden')" class="text-blue-200 hover:text-white text-xs underline">Ocultar aviso</button>
+  <!-- Barra Superior -->
+  <header class="bg-gradient-to-r from-sky-600 via-sky-500 to-cyan-500 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-3 h-3 rounded-full bg-sky-200 pulse-dot"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-100">Monitoreo de Flota en Tiempo Real</span>
         </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Inventario de Vehículos</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="bg-sky-700/40 backdrop-blur-sm border border-sky-300/30 rounded-lg px-3.5 py-2 text-xs">
+          <span class="text-sky-100 block">Última sincronización:</span>
+          <span id="lastUpdated" class="font-semibold text-white">Conectando...</span>
+        </div>
+        <button onclick="manualRefresh()" class="bg-white text-sky-700 hover:bg-sky-50 font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm transition flex items-center gap-2 cursor-pointer">
+          <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Actualizar ahora
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="bg-slate-900 text-white p-2.5 rounded-xl shadow-2xs">
-                        <i data-lucide="car" class="w-6 h-6 text-amber-400"></i>
-                    </div>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Control de Inventario</h1>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                Operaciones • Drive
-                            </span>
-                            <span id="access-mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i>
-                                <span>Solo Lectura</span>
-                            </span>
-                            <span id="autosave-status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-0.5">Renault Chacao • Volkswagen • Usados &amp; Consignados • Vercel</p>
-                    </div>
-                </div>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="toggle-edit-btn" type="button" onclick="handleEditModeToggle()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-slate-50 border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors shadow-2xs">
-                        <i data-lucide="lock" class="w-4 h-4 text-slate-600"></i>
-                        <span>Activar Edición</span>
-                    </button>
-
-                    <button type="button" onclick="openShiftSummaryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors shadow-2xs" title="Resumen operativo de turno">
-                        <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-600"></i>
-                        <span>Cierre de Turno</span>
-                    </button>
-
-                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-300 rounded-xl hover:bg-blue-100 transition-colors shadow-2xs">
-                        <i data-lucide="share-2" class="w-4 h-4 text-blue-600"></i>
-                        <span>Compartir Consulta</span>
-                    </button>
-
-                    <div class="relative" id="export-dropdown-wrapper">
-                        <button type="button" onclick="toggleExportMenu()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors shadow-2xs">
-                            <i data-lucide="folder-down" class="w-4 h-4 text-slate-600"></i>
-                            <span>Exportar / Guardar</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
-                        </button>
-                        <div id="export-menu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40">
-                            <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Descargar Reporte</div>
-                            <button type="button" onclick="exportToExcel(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 flex items-center gap-2.5 transition-colors">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
-                                <div>
-                                    <div class="font-semibold">Excel (.xlsx)</div>
-                                    <div class="text-[11px] text-slate-400">3 hojas: Detalle, Resumen y Ubicación</div>
-                                </div>
-                            </button>
-                            <button type="button" onclick="exportToCSV(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors">
-                                <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
-                                <div>
-                                    <div class="font-medium">Archivo CSV</div>
-                                    <div class="text-[11px] text-slate-400">Tabla plana compatible con Excel</div>
-                                </div>
-                            </button>
-
-                            <div class="editor-only hidden">
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Publicación y Respaldo (Editor)</div>
-                                <button type="button" onclick="downloadUpdatedHTML(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 flex items-center gap-2.5 transition-colors">
-                                    <i data-lucide="file-code-2" class="w-4 h-4 text-indigo-600"></i>
-                                    <div>
-                                        <div class="font-semibold">Descargar HTML Actualizado</div>
-                                        <div class="text-[11px] text-slate-400">Listo para subir a Vercel o enviar</div>
-                                    </div>
-                                </button>
-                                <button type="button" onclick="exportBackupJSON(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors">
-                                    <i data-lucide="save" class="w-4 h-4 text-blue-600"></i>
-                                    <span>Guardar respaldo (.json)</span>
-                                </button>
-                                <button type="button" onclick="document.getElementById('import-json-input').click(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors">
-                                    <i data-lucide="upload" class="w-4 h-4 text-slate-600"></i>
-                                    <span>Cargar respaldo (.json)</span>
-                                </button>
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <button type="button" onclick="openRestoreModal(); closeExportMenu();" class="w-full px-3.5 py-2 text-left text-sm text-amber-700 hover:bg-amber-50 flex items-center gap-2.5 transition-colors">
-                                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600"></i>
-                                    <span>Restaurar inventario original</span>
-                                </button>
-                            </div>
-                        </div>
-                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)">
-                    </div>
-
-                    <button id="add-vehicle-btn" type="button" onclick="openVehicleModal()" class="editor-only hidden inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-2xs">
-                        <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
-                        <span>Agregar Vehículo</span>
-                    </button>
-                </div>
-            </div>
+    <!-- Panel de Estado y Conexión Google Sheets -->
+    <section class="card-sky rounded-xl p-4 space-y-3 bg-sky-50/70">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-sm">
+          <span id="syncBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap">
+            Conectando...
+          </span>
+          <span class="text-sky-800">Sincronización automática cada <strong>10 segundos</strong> con Google Sheets:</span>
         </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 bg-white">
-
-        <!-- Interactive KPI Cards Grid -->
-        <section>
-            <div class="flex items-center justify-between mb-2.5">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
-                    Haz clic en una tarjeta para filtrar el inventario
-                </span>
-                <span id="active-kpi-indicator" class="hidden text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    Filtro rápido activo
-                </span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-                <button type="button" onclick="toggleKpiFilter('')" id="kpi-card-ALL" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs hover:border-slate-400 transition-all flex flex-col justify-between cursor-pointer ring-slate-300 ring-2">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Total Flota</span>
-                        <div class="p-1.5 bg-slate-100 rounded-lg">
-                            <i data-lucide="layers" class="w-4 h-4 text-slate-700"></i>
-                        </div>
-                    </div>
-                    <div>
-                        <div id="kpi-total" class="text-2xl sm:text-3xl font-bold text-slate-900">27</div>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Ver todas las unidades</p>
-                    </div>
-                </button>
-
-                <button type="button" onclick="toggleKpiFilter('Nuevos Renault')" id="kpi-card-Nuevos Renault" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-amber-200/90 shadow-2xs hover:border-amber-400 transition-all flex flex-col justify-between relative overflow-hidden cursor-pointer">
-                    <div class="absolute top-0 right-0 w-14 h-14 bg-amber-50 rounded-bl-full -z-0"></div>
-                    <div class="flex items-center justify-between text-amber-700 mb-2 relative z-10">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Nuevos RNLT</span>
-                        <div class="p-1.5 bg-amber-100 rounded-lg">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
-                        </div>
-                    </div>
-                    <div class="relative z-10">
-                        <div id="kpi-renault" class="text-2xl sm:text-3xl font-bold text-slate-900">5</div>
-                        <p id="kpi-renault-pct" class="text-[11px] text-amber-600 font-medium mt-0.5">19% del total</p>
-                    </div>
-                </button>
-
-                <button type="button" onclick="toggleKpiFilter('Nuevos Volkswagen')" id="kpi-card-Nuevos Volkswagen" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-blue-200/90 shadow-2xs hover:border-blue-400 transition-all flex flex-col justify-between relative overflow-hidden cursor-pointer">
-                    <div class="absolute top-0 right-0 w-14 h-14 bg-blue-50 rounded-bl-full -z-0"></div>
-                    <div class="flex items-center justify-between text-blue-700 mb-2 relative z-10">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Nuevos VW</span>
-                        <div class="p-1.5 bg-blue-100 rounded-lg">
-                            <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i>
-                        </div>
-                    </div>
-                    <div class="relative z-10">
-                        <div id="kpi-vw" class="text-2xl sm:text-3xl font-bold text-slate-900">5</div>
-                        <p id="kpi-vw-pct" class="text-[11px] text-blue-600 font-medium mt-0.5">19% del total</p>
-                    </div>
-                </button>
-
-                <button type="button" onclick="toggleKpiFilter('Usados')" id="kpi-card-Usados" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-purple-200/90 shadow-2xs hover:border-purple-400 transition-all flex flex-col justify-between relative overflow-hidden cursor-pointer">
-                    <div class="absolute top-0 right-0 w-14 h-14 bg-purple-50 rounded-bl-full -z-0"></div>
-                    <div class="flex items-center justify-between text-purple-700 mb-2 relative z-10">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Usados</span>
-                        <div class="p-1.5 bg-purple-100 rounded-lg">
-                            <i data-lucide="refresh-cw" class="w-4 h-4 text-purple-600"></i>
-                        </div>
-                    </div>
-                    <div class="relative z-10">
-                        <div id="kpi-usados" class="text-2xl sm:text-3xl font-bold text-slate-900">12</div>
-                        <p id="kpi-usados-pct" class="text-[11px] text-purple-600 font-medium mt-0.5">44% del total</p>
-                    </div>
-                </button>
-
-                <button type="button" onclick="toggleKpiFilter('Consignados')" id="kpi-card-Consignados" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-emerald-200/90 shadow-2xs hover:border-emerald-400 transition-all flex flex-col justify-between relative overflow-hidden cursor-pointer">
-                    <div class="absolute top-0 right-0 w-14 h-14 bg-emerald-50 rounded-bl-full -z-0"></div>
-                    <div class="flex items-center justify-between text-emerald-700 mb-2 relative z-10">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Consignados</span>
-                        <div class="p-1.5 bg-emerald-100 rounded-lg">
-                            <i data-lucide="file-signature" class="w-4 h-4 text-emerald-600"></i>
-                        </div>
-                    </div>
-                    <div class="relative z-10">
-                        <div id="kpi-consignados" class="text-2xl sm:text-3xl font-bold text-slate-900">2</div>
-                        <p id="kpi-consignados-pct" class="text-[11px] text-emerald-600 font-medium mt-0.5">7% del total</p>
-                    </div>
-                </button>
-
-                <button type="button" onclick="toggleKpiFilter('Por Facturar')" id="kpi-card-Por Facturar" class="kpi-card text-left bg-white p-3.5 rounded-2xl border border-rose-200/90 shadow-2xs hover:border-rose-400 transition-all flex flex-col justify-between relative overflow-hidden cursor-pointer">
-                    <div class="absolute top-0 right-0 w-14 h-14 bg-rose-50 rounded-bl-full -z-0"></div>
-                    <div class="flex items-center justify-between text-rose-700 mb-2 relative z-10">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Por Facturar</span>
-                        <div class="p-1.5 bg-rose-100 rounded-lg">
-                            <i data-lucide="receipt" class="w-4 h-4 text-rose-600"></i>
-                        </div>
-                    </div>
-                    <div class="relative z-10">
-                        <div id="kpi-facturar" class="text-2xl sm:text-3xl font-bold text-slate-900">3</div>
-                        <p id="kpi-facturar-pct" class="text-[11px] text-rose-600 font-medium mt-0.5">11% del total</p>
-                    </div>
-                </button>
-
-                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between col-span-2 sm:col-span-1">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Caja</span>
-                        <div class="p-1.5 bg-slate-100 rounded-lg">
-                            <i data-lucide="settings-2" class="w-4 h-4 text-slate-700"></i>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex items-baseline gap-1.5">
-                            <button type="button" onclick="toggleTransFilter('MT')" class="hover:underline cursor-pointer">
-                                <span id="kpi-mt" class="text-xl font-bold text-slate-900">18</span>
-                                <span class="text-[11px] font-semibold text-slate-500">MT</span>
-                            </button>
-                            <span class="text-slate-300">|</span>
-                            <button type="button" onclick="toggleTransFilter('CVT')" class="hover:underline cursor-pointer">
-                                <span id="kpi-cvt" class="text-xl font-bold text-slate-900">7</span>
-                                <span class="text-[11px] font-semibold text-slate-500">CVT</span>
-                            </button>
-                        </div>
-                        <p id="kpi-na" class="text-[11px] text-slate-400 mt-1">2 sin especificar</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Charts Section -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-500"></i>
-                    <h2 class="text-sm font-bold text-slate-800">Resumen Visual de Flota</h2>
-                </div>
-                <button type="button" onclick="toggleChartsVisibility()" id="toggle-charts-btn" class="text-xs font-medium text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 transition-colors">
-                    <span id="toggle-charts-text">Ocultar gráficos</span>
-                    <i data-lucide="chevron-up" id="toggle-charts-icon" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div id="charts-grid" class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="flex flex-col">
-                    <div class="mb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Por Categoría</h3>
-                        <p class="text-[11px] text-slate-400">Distribución general (pasa el cursor sobre un segmento)</p>
-                    </div>
-                    <div id="categoryChartContainer" class="relative min-h-[210px] w-full flex items-center justify-center"></div>
-                </div>
-
-                <div class="flex flex-col">
-                    <div class="mb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Por Modelo</h3>
-                        <p class="text-[11px] text-slate-400">Pasa el cursor sobre una barra para ver unidades</p>
-                    </div>
-                    <div id="modelChartContainer" class="relative min-h-[210px] w-full flex items-end"></div>
-                </div>
-
-                <div class="flex flex-col">
-                    <div class="mb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Por Ubicación / Estado</h3>
-                        <p class="text-[11px] text-slate-400">Patios, vitrinas y asignaciones</p>
-                    </div>
-                    <div id="locationChartContainer" class="relative min-h-[210px] w-full"></div>
-                </div>
-            </div>
-
-            <!-- Hover Detail Panel -->
-            <div id="chart-hover-detail" class="mx-5 mb-5 p-4 rounded-xl border border-slate-200 bg-slate-50/80 transition-all">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="list-filter" class="w-4 h-4 text-slate-600"></i>
-                        <span id="hover-detail-title" class="text-xs font-bold uppercase tracking-wider text-slate-800">Detalle de vehículos al pasar el cursor</span>
-                        <span id="hover-detail-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">Pasa el mouse sobre una barra o segmento</span>
-                    </div>
-                    <button type="button" id="hover-detail-filter-btn" onclick="applyHoverFilterToTable()" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">
-                        Filtrar en tabla
-                    </button>
-                </div>
-                <div id="hover-detail-content" class="text-xs text-slate-500">
-                    Coloca el cursor sobre las barras de <strong>Por Modelo</strong> (o sobre los gráficos de categoría y ubicación) para consultar el detalle de cada vehículo.
-                </div>
-            </div>
-        </section>
-
-        <!-- Modificaciones / Bitácora Operativa Section -->
-        <section id="changelog-section" class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="history" class="w-4 h-4 text-slate-600"></i>
-                    <h2 class="text-sm font-bold text-slate-800">Registro de Modificaciones</h2>
-                    <span id="changelog-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">0 cambios</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="toggleChangelogVisibility()" id="toggle-changelog-btn" class="text-xs font-medium text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 transition-colors">
-                        <span id="toggle-changelog-text">Ocultar historial</span>
-                        <i data-lucide="chevron-up" id="toggle-changelog-icon" class="w-4 h-4"></i>
-                    </button>
-                    <button type="button" onclick="clearChangelog()" class="editor-only hidden text-xs font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition-colors">
-                        Limpiar historial
-                    </button>
-                </div>
-            </div>
-            <div id="changelog-body" class="p-5">
-                <div id="changelog-list" class="space-y-2 text-xs text-slate-600">
-                    <div class="text-slate-400 italic">Aún no se han registrado modificaciones en este inventario. Al agregar, editar, mover ubicación, apartar para facturar o eliminar un vehículo, aparecerá aquí con fecha, hora y detalle.</div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Filters & Table Section -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div class="p-5 border-b border-slate-200 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Listado Detallado de Unidades</h2>
-                        <p class="text-xs text-slate-500">Mostrando <span id="showing-count" class="font-semibold text-slate-800">27</span> de <span id="total-count" class="font-semibold text-slate-800">27</span> vehículos registrados</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="toggleIncompleteFilter()" id="incomplete-filter-btn" class="text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors">
-                            <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i>
-                            <span>Datos incompletos (<span id="incomplete-count">0</span>)</span>
-                        </button>
-                        <button type="button" id="clear-filters-btn" onclick="resetFilters()" class="hidden text-xs font-semibold text-blue-600 hover:text-blue-800 items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-lg">
-                            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
-                            Limpiar filtros
-                        </button>
-                        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
-                            <button type="button" onclick="setTableDensity('normal')" id="density-normal" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-2xs transition-all">Cómoda</button>
-                            <button type="button" onclick="setTableDensity('compact')" id="density-compact" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800 transition-all">Compacta</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                    <div class="lg:col-span-2 relative">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="search-input" placeholder="Buscar por placa, VIN, modelo, cliente o ubicación..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
-                    </div>
-
-                    <div>
-                        <select id="filter-category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
-                            <option value="">Todas las Categorías</option>
-                            <option value="Nuevos Renault">Nuevos Renault</option>
-                            <option value="Nuevos Volkswagen">Nuevos Volkswagen</option>
-                            <option value="Usados">Usados</option>
-                            <option value="Consignados">Consignados</option>
-                            <option value="Por Facturar">Por Facturar</option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="filter-brand" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
-                            <option value="">Marca</option>
-                            <option value="Renault">Renault</option>
-                            <option value="Volkswagen">Volkswagen</option>
-                        </select>
-                        <select id="filter-transmission" class="w-full px-2.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
-                            <option value="">Caja</option>
-                            <option value="MT">MT</option>
-                            <option value="CVT">CVT</option>
-                            <option value="N/A">N/A</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <select id="filter-location" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
-                            <option value="">Todas las Ubicaciones</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto table-container">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="text-xs font-semibold text-slate-500 uppercase tracking-wider select-none">
-                            <th onclick="sortBy('category')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Categoría <span id="sort-icon-category" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th onclick="sortBy('model')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Vehículo / Modelo <span id="sort-icon-model" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th onclick="sortBy('color')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Color <span id="sort-icon-color" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th onclick="sortBy('transmission')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Caja <span id="sort-icon-transmission" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th onclick="sortBy('plate')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Placa / VIN <span id="sort-icon-plate" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th onclick="sortBy('location')" class="py-3.5 px-4 cursor-pointer hover:text-slate-900 transition-colors">
-                                <div class="inline-flex items-center gap-1">Ubicación / Estado <span id="sort-icon-location" class="text-slate-400">↕</span></div>
-                            </th>
-                            <th class="py-3.5 px-4">Detalles / Cliente</th>
-                            <th class="py-3.5 px-4 text-right">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-                </table>
-            </div>
-
-            <div id="empty-state" class="hidden py-12 px-4 text-center">
-                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
-                    <i data-lucide="search-x" class="w-6 h-6"></i>
-                </div>
-                <h3 class="text-sm font-semibold text-slate-900">No se encontraron vehículos</h3>
-                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Intenta ajustar los filtros de búsqueda o activa el modo edición para agregar unidades.</p>
-                <button type="button" onclick="resetFilters()" class="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
-                    Limpiar filtros
-                </button>
-            </div>
-        </section>
-    </main>
-
-    <!-- Shift Summary Modal -->
-    <div id="shift-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closeShiftSummaryModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200 p-6 relative z-10">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2.5 rounded-xl bg-slate-100 text-slate-800">
-                            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Resumen Operativo de Turno</h3>
-                            <p class="text-xs text-slate-500">Estado actual para entrega o cruce diario</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeShiftSummaryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <div id="shift-summary-body" class="space-y-3 text-xs text-slate-700 mt-3"></div>
-                <div class="mt-5 pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeShiftSummaryModal()" class="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800">
-                        Cerrar
-                    </button>
-                </div>
-            </div>
+        <div class="flex flex-col sm:flex-row gap-2 flex-1 max-w-2xl">
+          <input id="csvUrlInput" type="url"
+            class="flex-1 text-sm px-3.5 py-2 rounded-lg border border-sky-300 bg-white text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <button onclick="saveCsvUrl()" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer whitespace-nowrap">
+            Guardar Enlace
+          </button>
         </div>
+      </div>
+      <div id="syncErrorBox" class="hidden text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-3.5 py-2"></div>
+    </section>
+
+    <!-- Selector Independiente por Marca -->
+    <section class="card-sky rounded-xl p-4 bg-gradient-to-r from-white to-sky-50">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-600 block">Vista Independiente por Marca</span>
+          <p class="text-xs text-sky-700">Selecciona una marca para aislar sus indicadores, gráficos y disponibilidad</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:w-auto w-full">
+          <button id="btnBrandALL" onclick="selectBrand('ALL')" class="brand-btn active bg-white border border-sky-200 text-sky-900 font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
+            <span>Todas</span>
+            <span id="countBrandALL" class="brand-badge px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">0</span>
+          </button>
+
+          <button id="btnBrandRenault" onclick="selectBrand('Renault')" class="brand-btn bg-white border border-sky-200 text-sky-900 font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
+            <span>Renault</span>
+            <span id="countBrandRenault" class="brand-badge px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">0</span>
+          </button>
+
+          <button id="btnBrandVolkswagen" onclick="selectBrand('Volkswagen')" class="brand-btn bg-white border border-sky-200 text-sky-900 font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
+            <span>Volkswagen</span>
+            <span id="countBrandVolkswagen" class="brand-badge px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">0</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Botones Interactivos de Inventario (KPIs) -->
+    <section>
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-sky-700">Toca una tarjeta para ver el detalle disponible:</span>
+        <span id="activeKpiLabel" class="text-xs font-semibold text-sky-600">Mostrando: Todo el inventario</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <button id="btnKpiALL" onclick="selectKpiFilter('ALL')" class="card-sky kpi-btn active rounded-xl p-4 border-l-4 border-l-sky-500">
+          <div class="flex items-center justify-between">
+            <p id="kpiTotalLabel" class="text-xs font-semibold uppercase text-sky-600">Total Flota</p>
+            <span class="text-[11px] font-medium text-sky-500">Ver todos &rarr;</span>
+          </div>
+          <p id="kpiTotal" class="text-3xl font-bold text-sky-950 mt-1">0</p>
+          <p class="text-xs text-sky-600 mt-1">Unidades registradas</p>
+        </button>
+
+        <button id="btnKpiNUEVOS" onclick="selectKpiFilter('NUEVOS')" class="card-sky kpi-btn rounded-xl p-4 border-l-4 border-l-cyan-400">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase text-sky-600">Nuevos (0 Km)</p>
+            <span class="text-[11px] font-medium text-sky-500">Detalle &rarr;</span>
+          </div>
+          <p id="kpiNuevos" class="text-3xl font-bold text-sky-950 mt-1">0</p>
+          <p id="kpiNuevosPct" class="text-xs text-sky-600 mt-1">0% de la selección</p>
+        </button>
+
+        <button id="btnKpiUSADOS" onclick="selectKpiFilter('USADOS')" class="card-sky kpi-btn rounded-xl p-4 border-l-4 border-l-sky-400">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase text-sky-600">Usados / Demo</p>
+            <span class="text-[11px] font-medium text-sky-500">Detalle &rarr;</span>
+          </div>
+          <p id="kpiUsados" class="text-3xl font-bold text-sky-950 mt-1">0</p>
+          <p id="kpiUsadosPct" class="text-xs text-sky-600 mt-1">0% de la selección</p>
+        </button>
+
+        <button id="btnKpiFACTURAR" onclick="selectKpiFilter('FACTURAR')" class="card-sky kpi-btn rounded-xl p-4 border-l-4 border-l-blue-400">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase text-sky-600">Por Facturar</p>
+            <span class="text-[11px] font-medium text-sky-500">Detalle &rarr;</span>
+          </div>
+          <p id="kpiFacturar" class="text-3xl font-bold text-sky-950 mt-1">0</p>
+          <p class="text-xs text-sky-600 mt-1">En proceso comercial</p>
+        </button>
+
+        <button id="btnKpiCONSIGNADOS" onclick="selectKpiFilter('CONSIGNADOS')" class="card-sky kpi-btn rounded-xl p-4 border-l-4 border-l-indigo-300 col-span-2 lg:col-span-1">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase text-sky-600">Consignados</p>
+            <span class="text-[11px] font-medium text-sky-500">Detalle &rarr;</span>
+          </div>
+          <p id="kpiConsignados" class="text-3xl font-bold text-sky-950 mt-1">0</p>
+          <p class="text-xs text-sky-600 mt-1">Unidades en consignación</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Filtros Rápidos -->
+    <section class="card-sky rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-sky-700 uppercase mb-1">Marca</label>
+        <select id="filterMarca" onchange="onMarcaSelectChange()" class="w-full text-sm rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-2 text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <option value="ALL">Todas las marcas</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-sky-700 uppercase mb-1">Categoría</label>
+        <select id="filterCategoria" onchange="onCategorySelectChange()" class="w-full text-sm rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-2 text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <option value="ALL">Todas las categorías</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-sky-700 uppercase mb-1">Ubicación / Estado</label>
+        <select id="filterUbicacion" onchange="applyFilters()" class="w-full text-sm rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-2 text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <option value="ALL">Todas las ubicaciones</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-sky-700 uppercase mb-1">Transmisión</label>
+        <select id="filterTransmision" onchange="applyFilters()" class="w-full text-sm rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-2 text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <option value="ALL">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-sky-700 uppercase mb-1">Buscar Placa / VIN / Modelo</label>
+        <input id="filterSearch" type="text" oninput="applyFilters()" placeholder="Ej. AO585DB, Stepway, Tera..."
+          class="w-full text-sm rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-2 text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+      </div>
+    </section>
+
+    <!-- Tabla Detallada -->
+    <section id="detalleSection" class="card-sky rounded-xl overflow-hidden scroll-mt-4">
+      <div class="p-5 border-b border-sky-100 bg-sky-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="detalleTitle" class="text-base font-bold text-sky-900">Detalle de Unidades Disponibles</h2>
+            <span id="detalleBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white">0</span>
+          </div>
+          <p id="detalleSubtitle" class="text-xs text-sky-600 mt-0.5">Haz clic en cualquier fila para ver la ficha completa del vehículo</p>
+        </div>
+        <button onclick="resetFilters()" class="text-xs font-semibold text-sky-700 bg-white border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition cursor-pointer self-start sm:self-auto">
+          Mostrar todo el inventario
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-sky-100/80 text-sky-900 text-xs uppercase tracking-wider">
+              <th class="py-3 px-4 font-semibold">#</th>
+              <th class="py-3 px-4 font-semibold">Categoría</th>
+              <th class="py-3 px-4 font-semibold">Marca</th>
+              <th class="py-3 px-4 font-semibold">Modelo</th>
+              <th class="py-3 px-4 font-semibold">Color</th>
+              <th class="py-3 px-4 font-semibold">Transm.</th>
+              <th class="py-3 px-4 font-semibold">Placa</th>
+              <th class="py-3 px-4 font-semibold">VIN / Serial</th>
+              <th class="py-3 px-4 font-semibold">Ubicación / Estado</th>
+              <th class="py-3 px-4 font-semibold">Km</th>
+              <th class="py-3 px-4 font-semibold">Cliente / Asignación</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody" class="divide-y divide-sky-100 text-sky-950"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Gráficos Canvas (Fila 1) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Distribución por Categoría</h2>
+        <p class="text-xs text-sky-600 mb-4">Toca un segmento para filtrar el detalle</p>
+        <div class="relative h-64">
+          <canvas id="chartCategoria"></canvas>
+        </div>
+      </div>
+
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Unidades por Modelo</h2>
+        <p class="text-xs text-sky-600 mb-4">Toca una barra para ver ese modelo</p>
+        <div class="relative h-64">
+          <canvas id="chartModelo"></canvas>
+        </div>
+      </div>
+
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Ubicación / Estado Físico</h2>
+        <p class="text-xs text-sky-600 mb-4">Toca una barra para ver esa ubicación</p>
+        <div class="relative h-64">
+          <canvas id="chartUbicacion"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráficos Canvas (Fila 2) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Marca por Categoría</h2>
+        <p class="text-xs text-sky-600 mb-4">Desglose de unidades por categoría</p>
+        <div class="relative h-64">
+          <canvas id="chartMarcaCategoria"></canvas>
+        </div>
+      </div>
+
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Tipo de Transmisión</h2>
+        <p class="text-xs text-sky-600 mb-4">Desglose por caja (MT / CVT / N/A)</p>
+        <div class="relative h-64">
+          <canvas id="chartTransmision"></canvas>
+        </div>
+      </div>
+
+      <div class="card-sky rounded-xl p-5">
+        <h2 class="text-base font-bold text-sky-900 mb-1">Kilometraje Registrado</h2>
+        <p class="text-xs text-sky-600 mb-4">Unidades con kilometraje reportado</p>
+        <div class="relative h-64">
+          <canvas id="chartKilometraje"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Ficha Individual del Vehículo -->
+  <div id="vehicleModal" class="hidden fixed inset-0 z-50 bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeVehicleModal(event)">
+    <div class="bg-white border border-sky-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between border-b border-sky-100 pb-3">
+        <div>
+          <span id="modalCategoria" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800"></span>
+          <h3 id="modalTitulo" class="text-xl font-bold text-sky-950 mt-1.5"></h3>
+        </div>
+        <button onclick="closeVehicleModal()" class="text-sky-500 hover:text-sky-800 text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="modalContenido" class="grid grid-cols-2 gap-3 text-sm"></div>
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeVehicleModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">
+          Cerrar ficha
+        </button>
+      </div>
     </div>
+  </div>
 
-    <!-- PIN Unlock Modal -->
-    <div id="pin-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closePinModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm w-full border border-slate-200 p-6 relative z-10">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
-                            <i data-lucide="key-round" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Modo Edición Operaciones</h3>
-                            <p class="text-xs text-slate-500">Acceso restringido a editor autorizado</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closePinModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
+  <script>
+    const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1iIKq2Qfou68u5xN9y0bkndwYhcukCve5BiycTk_twOA/edit";
+    const STORAGE_KEY = "inventario_sheet_url_v6";
 
-                <form id="pin-form" onsubmit="verifyPinSubmit(event)" class="space-y-4 mt-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">PIN de acceso</label>
-                        <input type="password" id="pin-input" inputmode="numeric" maxlength="10" required placeholder="Ingresa tu PIN" class="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                        <p id="pin-error-msg" class="hidden text-xs text-red-600 font-medium mt-1.5">PIN incorrecto. Inténtalo nuevamente.</p>
-                    </div>
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="closePinModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 shadow-2xs">
-                            Desbloquear
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    const SKY_PALETTE = [
+      "#38bdf8", "#0284c7", "#7dd3fc", "#0ea5e9", "#22d3ee",
+      "#bae6fd", "#0369a1", "#67e8f9", "#93c5fd", "#60a5fa"
+    ];
 
-    <!-- Apartar para Facturar Modal -->
-    <div id="invoice-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closeInvoiceModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md w-full border border-slate-200 p-6 relative z-10">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2.5 rounded-xl bg-rose-50 text-rose-600">
-                            <i data-lucide="receipt" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Apartar para Facturar</h3>
-                            <p id="invoice-vehicle-label" class="text-xs text-slate-500 font-medium"></p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeInvoiceModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <form onsubmit="confirmInvoiceReservation(event)" class="space-y-4 mt-3">
-                    <input type="hidden" id="invoice-vehicle-id">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente / Asignación *</label>
-                        <input type="text" id="invoice-client-input" required placeholder="Ej. Victor, Brayan Vielma, Cliente Corporativo" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Estado de trámite / Notas</label>
-                        <input type="text" id="invoice-notes-input" placeholder="Ej. Listo para facturar / En espera de documentos" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400">
-                    </div>
-                    <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-                        <button type="button" onclick="closeInvoiceModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 rounded-xl hover:bg-rose-700 shadow-2xs">
-                            Confirmar Apartado
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    const FALLBACK_DATA = [
+      { id: "1", categoria: "Consignados", marca: "Volkswagen", modelo: "Saveiro", color: "Blanco", transmision: "MT", placa: "A70BL1R", vin: "6998", ubicacion: "San Ignacio", km: "", cliente: "", notas: "" },
+      { id: "2", categoria: "Por Facturar", marca: "Volkswagen", modelo: "Tera", color: "Gris Estrella", transmision: "CVT", placa: "AO051WA", vin: "2570", ubicacion: "Volgan", km: "", cliente: "Victor", notas: "" },
+      { id: "3", categoria: "Por Facturar", marca: "Volkswagen", modelo: "Tera", color: "Gris Estrella", transmision: "CVT", placa: "AO050WA", vin: "2569", ubicacion: "Volgan", km: "", cliente: "Victor", notas: "" },
+      { id: "4", categoria: "Nuevos Renault", marca: "Renault", modelo: "Logan", color: "Gris Cassiope", transmision: "MT", placa: "AO709XB", vin: "9FB4SR0E6TM621058", ubicacion: "Showroom", km: "", cliente: "", notas: "Renault Chacao (13/11)" },
+      { id: "5", categoria: "Por Facturar", marca: "Renault", modelo: "Kangoo", color: "Blanco", transmision: "MT", placa: "A67DU0M", vin: "3313", ubicacion: "Sin especificar", km: "", cliente: "", notas: "Renault Chacao (13/11)" },
+      { id: "6", categoria: "Nuevos Renault", marca: "Renault", modelo: "Kardian", color: "Gris Cassiope", transmision: "MT", placa: "AP284GB", vin: "93YRJF001TJ617932", ubicacion: "Estacionamiento", km: "", cliente: "", notas: "Renault Chacao (13/11)" },
+      { id: "7", categoria: "Nuevos Renault", marca: "Renault", modelo: "Kardian", color: "Negro", transmision: "MT", placa: "AP283GB", vin: "93YRJF003TJ617933", ubicacion: "Showroom", km: "", cliente: "", notas: "Renault Chacao (13/11)" },
+      { id: "8", categoria: "Nuevos Renault", marca: "Renault", modelo: "Oroch", color: "Gris Topacio", transmision: "CVT", placa: "A89EC0M", vin: "93Y9S2ZV8TJ660524", ubicacion: "Estacionamiento", km: "", cliente: "", notas: "Renault Chacao (13/11)" },
+      { id: "9", categoria: "Nuevos Volkswagen", marca: "Volkswagen", modelo: "Tera", color: "Blanco", transmision: "MT", placa: "AO200YB", vin: "9BWBL6DF5TT420895", ubicacion: "San Ignacio", km: "", cliente: "", notas: "Ref: 13/11" },
+      { id: "10", categoria: "Nuevos Volkswagen", marca: "Volkswagen", modelo: "T-Cross", color: "Plata", transmision: "CVT", placa: "AP248BB", vin: "1333", ubicacion: "Volgan", km: "", cliente: "", notas: "Ref: 13/11" },
+      { id: "11", categoria: "Nuevos Volkswagen", marca: "Volkswagen", modelo: "Tera", color: "Plata Lunar", transmision: "MT", placa: "AP250BB", vin: "7205", ubicacion: "San Ignacio", km: "", cliente: "", notas: "Ref: 13/11" },
+      { id: "12", categoria: "Nuevos Volkswagen", marca: "Volkswagen", modelo: "Virtus", color: "Plata", transmision: "MT", placa: "AO193YB", vin: "4070", ubicacion: "Estacionamiento", km: "", cliente: "", notas: "Ref: 13/11" },
+      { id: "13", categoria: "Nuevos Volkswagen", marca: "Volkswagen", modelo: "T-Cross", color: "Plata", transmision: "CVT", placa: "AP251BB", vin: "2126", ubicacion: "San Ignacio", km: "", cliente: "", notas: "Ref: 13/11" },
+      { id: "14", categoria: "Usados", marca: "Volkswagen", modelo: "T-Cross (Demo)", color: "Gris Cassiope", transmision: "N/A", placa: "AO629EB", vin: "9BWBL6BFOT4082674", ubicacion: "Demo", km: "", cliente: "", notas: "Unidad Demo" },
+      { id: "15", categoria: "Usados", marca: "Renault", modelo: "Logan", color: "Rojo", transmision: "MT", placa: "AO069LB", vin: "9FB4SROE7TM500216", ubicacion: "Préstamo", km: "", cliente: "Asignado: préstamo", notas: "" },
+      { id: "16", categoria: "Usados", marca: "Renault", modelo: "Stepway", color: "Gris Estrella", transmision: "MT", placa: "AO076TB", vin: "9FB5SR0E4TM392545", ubicacion: "Latonería", km: "9533", cliente: "", notas: "" },
+      { id: "17", categoria: "Usados", marca: "Volkswagen", modelo: "Virtus", color: "Gris Plata", transmision: "N/A", placa: "AO191YB", vin: "9BWDL6BZ0T4033932", ubicacion: "Demo", km: "", cliente: "", notas: "" },
+      { id: "18", categoria: "Usados", marca: "Renault", modelo: "Logan", color: "Gris", transmision: "MT", placa: "AO081PB", vin: "9FB4SROE3TM469630", ubicacion: "Asignado", km: "", cliente: "Brayan Vielma", notas: "" },
+      { id: "19", categoria: "Usados", marca: "Renault", modelo: "Duster", color: "Sin especificar", transmision: "MT", placa: "AO755CA", vin: "1429", ubicacion: "Estacionamiento", km: "19640", cliente: "", notas: "" },
+      { id: "20", categoria: "Usados", marca: "Renault", modelo: "Logan", color: "Rojo", transmision: "CVT", placa: "Sin placa", vin: "Sin VIN", ubicacion: "XiRO", km: "44500", cliente: "Mónica", notas: "" },
+      { id: "21", categoria: "Usados", marca: "Renault", modelo: "Logan", color: "Gris Cassiope", transmision: "CVT", placa: "AH672UD", vin: "9FB4SR4OXSM248655", ubicacion: "XiRO", km: "18255", cliente: "Marcos Pérez", notas: "" },
+      { id: "22", categoria: "Usados", marca: "Renault", modelo: "Logan", color: "Negro", transmision: "MT", placa: "AO760CA", vin: "9FB4SROE2TM500205", ubicacion: "Volgan", km: "", cliente: "Nelsy Verde", notas: "" },
+      { id: "23", categoria: "Usados", marca: "Renault", modelo: "Kwid", color: "Gris Estrella", transmision: "MT", placa: "AO760XB", vin: "9FBRBB002TM557067", ubicacion: "Sin especificar", km: "2700", cliente: "Romaryelit Santos", notas: "" },
+      { id: "24", categoria: "Usados", marca: "Renault", modelo: "Logan (Prototipo Patrulla)", color: "Blanco", transmision: "MT", placa: "AO803TB", vin: "Sin VIN", ubicacion: "Volgan", km: "", cliente: "", notas: "Prototipo patrulla" },
+      { id: "25", categoria: "Usados", marca: "Volkswagen", modelo: "Virtus", color: "Gris", transmision: "MT", placa: "AO033WA", vin: "Sin VIN", ubicacion: "Kalinago", km: "", cliente: "", notas: "" },
+      { id: "26", categoria: "Nuevos Renault", marca: "Renault", modelo: "Stepway", color: "Rojo", transmision: "CVT", placa: "AP261HB", vin: "9FB5SR4D4TM605964", ubicacion: "Volgan", km: "", cliente: "", notas: "" },
+      { id: "27", categoria: "Consignados", marca: "Renault", modelo: "Logan", color: "Beige", transmision: "MT", placa: "AO584DB", vin: "9FB4SR0E7TM518912", ubicacion: "Planta", km: "", cliente: "", notas: "" },
+      { id: "28", categoria: "Consignados", marca: "Renault", modelo: "Stepway", color: "Amarillo", transmision: "MT", placa: "AO585DB", vin: "9FB4SR0E7TM518915", ubicacion: "Planta", km: "", cliente: "", notas: "" }
+    ];
 
-    <!-- Share Link Modal -->
-    <div id="share-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closeShareModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200 p-6 relative z-10">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-                            <i data-lucide="share-2" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Compartir Enlace de Consulta</h3>
-                            <p class="text-xs text-slate-500">El enlace incluye los <span id="share-count" class="font-semibold text-slate-800">27</span> vehículos en modo solo lectura</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
+    let rawInventory = [...FALLBACK_DATA];
+    let currentFilteredData = [...FALLBACK_DATA];
+    let activeBrand = "ALL";
+    let activeKpiGroup = "ALL";
+    let charts = {};
 
-                <div class="space-y-3 mt-4">
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Este enlace abre el inventario en modo <strong>Solo Lectura</strong> para el equipo con los datos actuales:
-                    </p>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="share-url-input" readonly class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-700 focus:outline-none">
-                        <button type="button" onclick="copyShareInput()" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 shrink-0 transition-colors">
-                            Copiar
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    function getSheetUrl() {
+      return localStorage.getItem(STORAGE_KEY) || DEFAULT_SHEET_URL;
+    }
 
-    <!-- Add / Edit Vehicle Modal -->
-    <div id="vehicle-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closeVehicleModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+    function extractSheetId(url) {
+      const match = url.trim().match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match && !url.includes("/d/e/") ? match[1] : null;
+    }
 
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200 relative z-10">
-                <div class="bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div class="p-2 bg-slate-100 rounded-xl">
-                            <i data-lucide="car-front" class="w-5 h-5 text-slate-800"></i>
-                        </div>
-                        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Agregar Nuevo Vehículo</h3>
-                    </div>
-                    <button type="button" onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
+    function showError(msg) {
+      const box = document.getElementById("syncErrorBox");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.classList.remove("hidden");
+        box.innerHTML = msg;
+      }
+    }
 
-                <form id="vehicle-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
-                    <input type="hidden" id="vehicle-id">
+    function saveCsvUrl() {
+      const val = document.getElementById("csvUrlInput").value.trim();
+      if (!val) {
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById("csvUrlInput").value = DEFAULT_SHEET_URL;
+      } else {
+        localStorage.setItem(STORAGE_KEY, val);
+      }
+      fetchLiveSheetData();
+    }
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoría *</label>
-                            <select id="form-category" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                                <option value="Nuevos Renault">Nuevos Renault</option>
-                                <option value="Nuevos Volkswagen">Nuevos Volkswagen</option>
-                                <option value="Usados">Usados</option>
-                                <option value="Consignados">Consignados</option>
-                                <option value="Por Facturar">Por Facturar</option>
-                            </select>
-                        </div>
+    function updateSyncStatus(isLive, label) {
+      const badge = document.getElementById("syncBadge");
+      badge.textContent = label;
+      badge.className = isLive
+        ? "px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap"
+        : "px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap";
+    }
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Marca *</label>
-                            <input type="text" id="form-brand" required list="brand-suggestions" placeholder="Ej. Renault, Volkswagen" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                            <datalist id="brand-suggestions">
-                                <option value="Renault"></option>
-                                <option value="Volkswagen"></option>
-                            </datalist>
-                        </div>
+    // Lectura JSONP sin bloqueo CORS del navegador
+    function fetchViaJsonp(sheetId, sheetName) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "gvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("Tiempo de espera agotado al consultar Google Sheets."));
+        }, 10000);
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Modelo *</label>
-                            <input type="text" id="form-model" required list="model-suggestions" placeholder="Ej. Logan, Stepway, T-Cross, Tera" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                            <datalist id="model-suggestions">
-                                <option value="Saveiro"></option>
-                                <option value="Tera"></option>
-                                <option value="Logan"></option>
-                                <option value="Kangoo"></option>
-                                <option value="Kardian"></option>
-                                <option value="Oroch"></option>
-                                <option value="T-Cross"></option>
-                                <option value="Virtus"></option>
-                                <option value="Stepway"></option>
-                                <option value="Duster"></option>
-                                <option value="Kwid"></option>
-                            </datalist>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Color</label>
-                            <input type="text" id="form-color" list="color-suggestions" placeholder="Ej. Gris Cassiope, Blanco, Rojo" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                            <datalist id="color-suggestions">
-                                <option value="Blanco"></option>
-                                <option value="Gris Estrella"></option>
-                                <option value="Gris Cassiope"></option>
-                                <option value="Negro"></option>
-                                <option value="Gris Topacio"></option>
-                                <option value="Plata"></option>
-                                <option value="Plata Lunar"></option>
-                                <option value="Gris Plata"></option>
-                                <option value="Gris"></option>
-                                <option value="Rojo"></option>
-                                <option value="Beige"></option>
-                            </datalist>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Transmisión</label>
-                            <select id="form-transmission" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                                <option value="MT">MT (Manual)</option>
-                                <option value="CVT">CVT (Automática)</option>
-                                <option value="N/A">N/A (Sin especificar)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Ubicación / Estado *</label>
-                            <input type="text" id="form-location" required list="location-suggestions" placeholder="Ej. San Ignacio, Volgan, Showroom" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                            <datalist id="location-suggestions">
-                                <option value="San Ignacio"></option>
-                                <option value="Volgan"></option>
-                                <option value="Showroom"></option>
-                                <option value="Estacionamiento"></option>
-                                <option value="Demo"></option>
-                                <option value="Préstamo"></option>
-                                <option value="Latonería"></option>
-                                <option value="Asignado"></option>
-                                <option value="XiRO"></option>
-                                <option value="Kalinago"></option>
-                                <option value="Planta"></option>
-                                <option value="Sin especificar"></option>
-                            </datalist>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Placa</label>
-                            <input type="text" id="form-plate" placeholder="Ej. AO709XB (dejar vacío si no tiene)" class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">VIN / Serial</label>
-                            <input type="text" id="form-vin" placeholder="Ej. 9FB4SR0E6TM621058 o 6998" class="w-full px-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kilometraje (Km)</label>
-                            <input type="text" id="form-km" placeholder="Ej. 9533 (dejar vacío si es nuevo)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente / Asignación</label>
-                            <input type="text" id="form-client" placeholder="Ej. Victor, Brayan Vielma, Mónica" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notas adicionales</label>
-                        <textarea id="form-notes" rows="2" placeholder="Observaciones relevantes sobre el vehículo..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500"></textarea>
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
-                        <button type="button" onclick="closeVehicleModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors shadow-2xs">
-                            Guardar Vehículo
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Custom Confirmation Modal -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" role="dialog" aria-modal="true">
-        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs transition-opacity" onclick="closeConfirmModal()"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md w-full border border-slate-200 p-6 relative z-10">
-                <div class="flex items-start gap-4">
-                    <div id="confirm-icon-bg" class="p-3 rounded-full bg-red-100 text-red-600 shrink-0">
-                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Eliminar vehículo</h3>
-                        <p id="confirm-message" class="text-sm text-slate-500 mt-1"></p>
-                    </div>
-                </div>
-                <div class="mt-6 flex items-center justify-end gap-2.5">
-                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors">
-                        Cancelar
-                    </button>
-                    <button id="confirm-action-btn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors shadow-2xs">
-                        Eliminar
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 pointer-events-none translate-y-20 opacity-0">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-            <span id="toast-message">Listo</span>
-        </div>
-    </div>
-
-    <script>
-        const STORAGE_KEY = 'vehicle_inventory_drive_v3';
-        const SESSION_EDIT_KEY = 'vehicle_inventory_edit_unlocked';
-        const CHANGELOG_STORAGE_KEY = 'vehicle_inventory_changelog_v1';
-        const EDITOR_PIN = '2721';
-
-        const STANDARD_LOCATIONS = [
-            'San Ignacio', 'Volgan', 'Showroom', 'Estacionamiento',
-            'Demo', 'Préstamo', 'Latonería', 'Asignado',
-            'XiRO', 'Kalinago', 'Planta', 'Sin especificar'
-        ];
-
-        const INITIAL_INVENTORY = [
-            { "id": "v-1", "category": "Consignados", "brand": "Volkswagen", "model": "Saveiro", "color": "Blanco", "transmission": "MT", "plate": "A70BL1R", "vin": "6998", "location": "San Ignacio", "km": "", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-2", "category": "Por Facturar", "brand": "Volkswagen", "model": "Tera", "color": "Gris Estrella", "transmission": "CVT", "plate": "AO051WA", "vin": "2570", "location": "Volgan", "km": "", "client": "Victor", "notes": "", "lastMoved": "" },
-            { "id": "v-3", "category": "Por Facturar", "brand": "Volkswagen", "model": "Tera", "color": "Gris Estrella", "transmission": "CVT", "plate": "AO050WA", "vin": "2569", "location": "Volgan", "km": "", "client": "Victor", "notes": "", "lastMoved": "" },
-            { "id": "v-4", "category": "Nuevos Renault", "brand": "Renault", "model": "Logan", "color": "Gris Cassiope", "transmission": "MT", "plate": "AO709XB", "vin": "9FB4SR0E6TM621058", "location": "Showroom", "km": "", "client": "", "notes": "Renault Chacao (13/11)", "lastMoved": "" },
-            { "id": "v-5", "category": "Por Facturar", "brand": "Renault", "model": "Kangoo", "color": "Blanco", "transmission": "MT", "plate": "A67DU0M", "vin": "3313", "location": "Sin especificar", "km": "", "client": "", "notes": "Renault Chacao (13/11)", "lastMoved": "" },
-            { "id": "v-6", "category": "Nuevos Renault", "brand": "Renault", "model": "Kardian", "color": "Gris Cassiope", "transmission": "MT", "plate": "AP284GB", "vin": "93YRJF001TJ617932", "location": "Estacionamiento", "km": "", "client": "", "notes": "Renault Chacao (13/11)", "lastMoved": "" },
-            { "id": "v-7", "category": "Nuevos Renault", "brand": "Renault", "model": "Kardian", "color": "Negro", "transmission": "MT", "plate": "AP283GB", "vin": "93YRJF003TJ617933", "location": "Showroom", "km": "", "client": "", "notes": "Renault Chacao (13/11)", "lastMoved": "" },
-            { "id": "v-8", "category": "Nuevos Renault", "brand": "Renault", "model": "Oroch", "color": "Gris Topacio", "transmission": "CVT", "plate": "A89EC0M", "vin": "93Y9S2ZV8TJ660524", "location": "Estacionamiento", "km": "", "client": "", "notes": "Renault Chacao (13/11)", "lastMoved": "" },
-            { "id": "v-9", "category": "Nuevos Volkswagen", "brand": "Volkswagen", "model": "Tera", "color": "Blanco", "transmission": "MT", "plate": "AO200YB", "vin": "9BWBL6DF5TT420895", "location": "San Ignacio", "km": "", "client": "", "notes": "Ref: 13/11", "lastMoved": "" },
-            { "id": "v-10", "category": "Nuevos Volkswagen", "brand": "Volkswagen", "model": "T-Cross", "color": "Plata", "transmission": "CVT", "plate": "AP248BB", "vin": "1333", "location": "Volgan", "km": "", "client": "", "notes": "Ref: 13/11", "lastMoved": "" },
-            { "id": "v-11", "category": "Nuevos Volkswagen", "brand": "Volkswagen", "model": "Tera", "color": "Plata Lunar", "transmission": "MT", "plate": "AP250BB", "vin": "7205", "location": "San Ignacio", "km": "", "client": "", "notes": "Ref: 13/11", "lastMoved": "" },
-            { "id": "v-12", "category": "Nuevos Volkswagen", "brand": "Volkswagen", "model": "Virtus", "color": "Plata", "transmission": "MT", "plate": "AO193YB", "vin": "4070", "location": "Estacionamiento", "km": "", "client": "", "notes": "Ref: 13/11", "lastMoved": "" },
-            { "id": "v-13", "category": "Nuevos Volkswagen", "brand": "Volkswagen", "model": "T-Cross", "color": "Plata", "transmission": "CVT", "plate": "AP251BB", "vin": "2126", "location": "San Ignacio", "km": "", "client": "", "notes": "Ref: 13/11", "lastMoved": "" },
-            { "id": "v-14", "category": "Usados", "brand": "Volkswagen", "model": "T-Cross (Demo)", "color": "Gris Cassiope", "transmission": "N/A", "plate": "AO629EB", "vin": "9BWBL6BFOT4082674", "location": "Demo", "km": "", "client": "", "notes": "Unidad Demo", "lastMoved": "" },
-            { "id": "v-15", "category": "Usados", "brand": "Renault", "model": "Logan", "color": "Rojo", "transmission": "MT", "plate": "AO069LB", "vin": "9FB4SROE7TM500216", "location": "Préstamo", "km": "", "client": "Asignado: préstamo", "notes": "", "lastMoved": "" },
-            { "id": "v-16", "category": "Usados", "brand": "Renault", "model": "Stepway", "color": "Gris Estrella", "transmission": "MT", "plate": "AO076TB", "vin": "9FB5SR0E4TM392545", "location": "Latonería", "km": "9533", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-17", "category": "Usados", "brand": "Volkswagen", "model": "Virtus", "color": "Gris Plata", "transmission": "N/A", "plate": "AO191YB", "vin": "9BWDL6BZ0T4033932", "location": "Demo", "km": "", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-18", "category": "Usados", "brand": "Renault", "model": "Logan", "color": "Gris", "transmission": "MT", "plate": "AO081PB", "vin": "9FB4SROE3TM469630", "location": "Asignado", "km": "", "client": "Brayan Vielma", "notes": "", "lastMoved": "" },
-            { "id": "v-19", "category": "Usados", "brand": "Renault", "model": "Duster", "color": "Sin especificar", "transmission": "MT", "plate": "AO755CA", "vin": "1429", "location": "Estacionamiento", "km": "19640", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-20", "category": "Usados", "brand": "Renault", "model": "Logan", "color": "Rojo", "transmission": "CVT", "plate": "Sin placa", "vin": "Sin VIN", "location": "XiRO", "km": "44500", "client": "Mónica", "notes": "", "lastMoved": "" },
-            { "id": "v-21", "category": "Usados", "brand": "Renault", "model": "Logan", "color": "Gris Cassiope", "transmission": "CVT", "plate": "AH672UD", "vin": "9FB4SR4OXSM248655", "location": "XiRO", "km": "18255", "client": "Marcos Pérez", "notes": "", "lastMoved": "" },
-            { "id": "v-22", "category": "Usados", "brand": "Renault", "model": "Logan", "color": "Negro", "transmission": "MT", "plate": "AO760CA", "vin": "9FB4SROE2TM500205", "location": "Volgan", "km": "", "client": "Nelsy Verde", "notes": "", "lastMoved": "" },
-            { "id": "v-23", "category": "Usados", "brand": "Renault", "model": "Kwid", "color": "Gris Estrella", "transmission": "MT", "plate": "AO760XB", "vin": "9FBRBB002TM557067", "location": "Sin especificar", "km": "2700", "client": "Romaryelit Santos", "notes": "", "lastMoved": "" },
-            { "id": "v-24", "category": "Usados", "brand": "Renault", "model": "Logan (Prototipo Patrulla)", "color": "Blanco", "transmission": "MT", "plate": "AO803TB", "vin": "Sin VIN", "location": "Volgan", "km": "", "client": "", "notes": "Prototipo patrulla", "lastMoved": "" },
-            { "id": "v-25", "category": "Usados", "brand": "Volkswagen", "model": "Virtus", "color": "Gris", "transmission": "MT", "plate": "AO033WA", "vin": "Sin VIN", "location": "Kalinago", "km": "", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-26", "category": "Nuevos Renault", "brand": "Renault", "model": "Stepway", "color": "Rojo", "transmission": "CVT", "plate": "AP261HB", "vin": "9FB5SR4D4TM605964", "location": "Volgan", "km": "", "client": "", "notes": "", "lastMoved": "" },
-            { "id": "v-27", "category": "Consignados", "brand": "Renault", "model": "Logan", "color": "Beige", "transmission": "MT", "plate": "AO584DB", "vin": "9FB4SR0E7TM518912", "location": "Planta", "km": "", "client": "", "notes": "", "lastMoved": "" }
-        ];
-
-        let inventory = [];
-        let changelog = [];
-        let sortState = { field: null, asc: true };
-        let tableDensity = 'normal';
-        let isEditMode = false;
-        let incompleteOnly = false;
-        let pendingHoverFilter = null;
-
-        function safeRefreshIcons() {
-            try {
-                if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
-                    lucide.createIcons();
-                }
-            } catch (e) {}
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
         }
 
-        function getNowStamp() {
-            const now = new Date();
-            return now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }) + ' ' +
-                   now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
-        }
+        window[callbackName] = (response) => {
+          cleanup();
+          if (!response || response.status === "error") {
+            reject(new Error("Google Sheets rechazó la consulta. Asegúrate de que el archivo sea público o esté publicado en la web."));
+            return;
+          }
+          const table = response.table;
+          const rows = (table.rows || []).map(row =>
+            (row.c || []).map(cell => (cell && (cell.f !== undefined && cell.f !== null ? cell.f : cell.v)) || "")
+          );
+          resolve(rows);
+        };
 
-        function openShiftSummaryModal() {
-            const modal = document.getElementById('shift-modal');
-            const body = document.getElementById('shift-summary-body');
-            if (!modal || !body) return;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("No se pudo conectar con Google Sheets. Verifica en 'Compartir' que el acceso sea 'Cualquier persona con el enlace'."));
+        };
 
-            const toInvoice = inventory.filter(v => v.category === 'Por Facturar');
-            const noLoc = inventory.filter(v => !v.location || v.location.trim() === '' || v.location.toLowerCase() === 'sin especificar');
-            const inc = inventory.filter(isVehicleIncomplete);
-            const movedCount = changelog.filter(c => c.type === 'ubicacion').length;
-            const addedCount = changelog.filter(c => c.type === 'agregar').length;
-            const deletedCount = changelog.filter(c => c.type === 'eliminar').length;
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&tqx=out:json;responseHandler:${callbackName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
 
-            body.innerHTML = `
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="text-[11px] text-slate-500">Total Unidades</div>
-                        <div class="text-lg font-bold text-slate-900">${inventory.length}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
-                        <div class="text-[11px] text-rose-700">Por Facturar</div>
-                        <div class="text-lg font-bold text-rose-900">${toInvoice.length}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
-                        <div class="text-[11px] text-amber-800">Sin Ubicación / Incompletos</div>
-                        <div class="text-lg font-bold text-amber-900">${noLoc.length} / ${inc.length}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
-                        <div class="text-[11px] text-blue-700">Movimientos en Bitácora</div>
-                        <div class="text-lg font-bold text-blue-900">${movedCount} mov • +${addedCount} / -${deletedCount}</div>
-                    </div>
-                </div>
-                <div class="pt-1">
-                    <div class="font-semibold text-slate-800 mb-1">Unidades Por Facturar (${toInvoice.length}):</div>
-                    ${toInvoice.length ? `<ul class="space-y-1 max-h-36 overflow-y-auto">` + toInvoice.map(v => `
-                        <li class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
-                            <span><strong>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</strong> (${escapeHtml(v.plate || 'Sin placa')})</span>
-                            <span class="text-slate-600">${escapeHtml(v.client || 'Sin cliente')} • ${escapeHtml(v.location || 'Sin especificar')}</span>
-                        </li>
-                    `).join('') + `</ul>` : `<div class="text-slate-400 italic">No hay unidades apartadas para facturar.</div>`}
-                </div>
-            `;
+    // Lectura CSV directa (si el usuario pegó un enlace /pub?output=csv)
+    async function fetchViaCsv(csvUrl) {
+      const sep = csvUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${csvUrl}${sep}_t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.trim().startsWith("<!DOCTYPE html")) {
+        throw new Error("El enlace devolvió HTML en lugar de CSV.");
+      }
+      return Papa.parse(text, { skipEmptyLines: true }).data;
+    }
 
-            modal.classList.remove('hidden');
-            safeRefreshIcons();
-        }
+    function parseInventoryRows(rows) {
+      let startIdx = 0;
+      const headerIdx = rows.findIndex(r =>
+        r.some(cell => {
+          const val = String(cell).trim().toLowerCase();
+          return val === "categoría" || val === "categoria" || val === "marca";
+        })
+      );
+      if (headerIdx !== -1) startIdx = headerIdx + 1;
 
-        function closeShiftSummaryModal() {
-            document.getElementById('shift-modal').classList.add('hidden');
-        }
+      const cleanRows = [];
+      for (let i = startIdx; i < rows.length; i++) {
+        const r = rows[i];
+        const col0 = String(r[0] || "").trim();
+        const col1 = String(r[1] || "").trim();
+        const col2 = String(r[2] || "").trim();
+        const col3 = String(r[3] || "").trim();
+        const col6 = String(r[6] || "").trim();
 
-        function releaseFromInvoice(id) {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para liberar apartados');
-                return;
-            }
-            const idx = inventory.findIndex(v => v.id === id);
-            if (idx === -1) return;
-            const v = inventory[idx];
-            const b = (v.brand || '').toLowerCase();
-            const restoredCategory = b.includes('volkswagen') ? 'Nuevos Volkswagen' : 'Nuevos Renault';
-            v.category = restoredCategory;
-            v.lastMoved = getNowStamp();
-            saveInventory();
-            addModificationLog(
-                'editar',
-                `Liberado apartado de ${v.brand} ${v.model} (${v.plate || 'Sin placa'})`,
-                `Por Facturar → ${restoredCategory}`
-            );
-            refreshDashboard();
-            showToast(`${v.model} (${v.plate}) devuelto a ${restoredCategory}`);
-        }
+        if (col0.toLowerCase().includes("resumen") || col0.toLowerCase().includes("total") || col0.toLowerCase().includes("por ubicación")) break;
+        if (!col1 && !col2 && !col3 && !col6) continue;
 
-        function addModificationLog(actionType, summary, detail) {
-            const entry = {
-                id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                timestamp: getNowStamp(),
-                type: actionType,
-                summary: summary,
-                detail: detail || ''
-            };
-            changelog.unshift(entry);
-            if (changelog.length > 100) changelog = changelog.slice(0, 100);
-            try {
-                localStorage.setItem(CHANGELOG_STORAGE_KEY, JSON.stringify(changelog));
-            } catch (e) {}
-            renderChangelog();
-        }
-
-        function loadChangelog() {
-            try {
-                const raw = localStorage.getItem(CHANGELOG_STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) changelog = parsed;
-                }
-            } catch (e) {
-                changelog = [];
-            }
-            renderChangelog();
-        }
-
-        function clearChangelog() {
-            if (!isEditMode) return;
-            changelog = [];
-            try {
-                localStorage.setItem(CHANGELOG_STORAGE_KEY, JSON.stringify(changelog));
-            } catch (e) {}
-            renderChangelog();
-            showToast('Historial de modificaciones limpiado');
-        }
-
-        function toggleChangelogVisibility() {
-            const body = document.getElementById('changelog-body');
-            const text = document.getElementById('toggle-changelog-text');
-            const icon = document.getElementById('toggle-changelog-icon');
-            if (!body || !text || !icon) return;
-            const hidden = body.classList.toggle('hidden');
-            text.textContent = hidden ? 'Mostrar historial' : 'Ocultar historial';
-            icon.setAttribute('data-lucide', hidden ? 'chevron-down' : 'chevron-up');
-            safeRefreshIcons();
-        }
-
-        function renderChangelog() {
-            const listEl = document.getElementById('changelog-list');
-            const badgeEl = document.getElementById('changelog-count-badge');
-            if (!listEl || !badgeEl) return;
-
-            badgeEl.textContent = `${changelog.length} ${changelog.length === 1 ? 'cambio' : 'cambios'}`;
-
-            if (!changelog.length) {
-                listEl.innerHTML = `<div class="text-slate-400 italic">Aún no se han registrado modificaciones en este inventario. Al agregar, editar, mover ubicación, apartar para facturar o eliminar un vehículo, aparecerá aquí con fecha, hora y detalle.</div>`;
-                return;
-            }
-
-            const typeStyle = {
-                'agregar': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-                'editar': 'bg-blue-50 text-blue-800 border-blue-200',
-                'ubicacion': 'bg-sky-50 text-sky-800 border-sky-200',
-                'facturar': 'bg-rose-50 text-rose-800 border-rose-200',
-                'eliminar': 'bg-red-50 text-red-800 border-red-200',
-                'restaurar': 'bg-amber-50 text-amber-800 border-amber-200'
-            };
-
-            listEl.innerHTML = changelog.map(item => {
-                const cls = typeStyle[item.type] || 'bg-slate-100 text-slate-700 border-slate-200';
-                return `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${cls}">${escapeHtml(item.type)}</span>
-                            <span class="font-semibold text-slate-900">${escapeHtml(item.summary)}</span>
-                            ${item.detail ? `<span class="text-slate-500">• ${escapeHtml(item.detail)}</span>` : ''}
-                        </div>
-                        <span class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(item.timestamp)}</span>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function initAccessMode() {
-            const params = new URLSearchParams(window.location.search);
-            const forceReadOnly = params.get('readonly') === '1' || window.location.hash.includes('readonly');
-            if (forceReadOnly) {
-                try { sessionStorage.removeItem(SESSION_EDIT_KEY); } catch (e) {}
-                isEditMode = false;
-            } else {
-                try { isEditMode = sessionStorage.getItem(SESSION_EDIT_KEY) === '1'; } catch (e) { isEditMode = false; }
-            }
-            applyAccessModeUI();
-        }
-
-        function applyAccessModeUI() {
-            const badge = document.getElementById('access-mode-badge');
-            const toggleBtn = document.getElementById('toggle-edit-btn');
-            const editorEls = document.querySelectorAll('.editor-only');
-
-            if (isEditMode) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300';
-                badge.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5 text-amber-700"></i><span>Modo Edición Activo</span>`;
-
-                toggleBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-xl hover:bg-amber-100 transition-colors shadow-2xs';
-                toggleBtn.innerHTML = `<i data-lucide="lock-open" class="w-4 h-4 text-amber-700"></i><span>Bloquear Edición</span>`;
-
-                editorEls.forEach(el => el.classList.remove('hidden'));
-            } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
-                badge.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i><span>Solo Lectura</span>`;
-
-                toggleBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-slate-50 border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors shadow-2xs';
-                toggleBtn.innerHTML = `<i data-lucide="lock" class="w-4 h-4 text-slate-600"></i><span>Activar Edición</span>`;
-
-                editorEls.forEach(el => el.classList.add('hidden'));
-            }
-
-            safeRefreshIcons();
-            renderTable();
-        }
-
-        function handleEditModeToggle() {
-            if (isEditMode) {
-                isEditMode = false;
-                try { sessionStorage.removeItem(SESSION_EDIT_KEY); } catch (e) {}
-                applyAccessModeUI();
-                showToast('Modo edición bloqueado (Solo Lectura)');
-                return;
-            }
-            const input = document.getElementById('pin-input');
-            const err = document.getElementById('pin-error-msg');
-            if (input) input.value = '';
-            if (err) err.classList.add('hidden');
-            document.getElementById('pin-modal').classList.remove('hidden');
-            safeRefreshIcons();
-            setTimeout(() => { if (input) input.focus(); }, 60);
-        }
-
-        function closePinModal() {
-            document.getElementById('pin-modal').classList.add('hidden');
-        }
-
-        function verifyPinSubmit(e) {
-            if (e) e.preventDefault();
-            const raw = document.getElementById('pin-input').value || '';
-            const entered = raw.replace(/\D/g, '').trim();
-            if (entered === EDITOR_PIN || raw.trim() === EDITOR_PIN) {
-                isEditMode = true;
-                try { sessionStorage.setItem(SESSION_EDIT_KEY, '1'); } catch (err) {}
-                closePinModal();
-                applyAccessModeUI();
-                showToast('Modo edición habilitado para operaciones');
-            } else {
-                document.getElementById('pin-error-msg').classList.remove('hidden');
-            }
-        }
-
-        function encodeInventoryToHash(dataObj) {
-            const json = JSON.stringify(dataObj);
-            if (typeof LZString !== 'undefined') {
-                return 'inv=' + LZString.compressToEncodedURIComponent(json);
-            }
-            return 'inv_b64=' + btoa(unescape(encodeURIComponent(json)));
-        }
-
-        function decodeInventoryFromHash(hashStr) {
-            if (!hashStr) return null;
-            const clean = hashStr.replace(/^#/, '');
-            try {
-                if (clean.startsWith('inv=') && typeof LZString !== 'undefined') {
-                    const compressed = clean.slice(4);
-                    const decompressed = LZString.decompressFromEncodedURIComponent(compressed);
-                    if (decompressed) return JSON.parse(decompressed);
-                } else if (clean.startsWith('inv_b64=')) {
-                    const b64 = clean.slice(8);
-                    const json = decodeURIComponent(escape(atob(b64)));
-                    return JSON.parse(json);
-                }
-            } catch (e) {}
-            return null;
-        }
-
-        function loadInventory() {
-            const fromHash = decodeInventoryFromHash(window.location.hash);
-            if (fromHash && Array.isArray(fromHash.items) && fromHash.items.length > 0) {
-                inventory = fromHash.items;
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory)); } catch (e) {}
-                if (fromHash.updatedAt) {
-                    try { localStorage.setItem(STORAGE_KEY + '_last_saved', fromHash.updatedAt); } catch (e) {}
-                    document.getElementById('shared-timestamp').textContent = fromHash.updatedAt;
-                } else {
-                    document.getElementById('shared-timestamp').textContent = 'reciente';
-                }
-                document.getElementById('shared-banner').classList.remove('hidden');
-                return;
-            }
-
-            let saved = null;
-            try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    inventory = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...INITIAL_INVENTORY];
-                    let lastSaved = '';
-                    try { lastSaved = localStorage.getItem(STORAGE_KEY + '_last_saved') || ''; } catch (e) {}
-                    syncUrlHash(lastSaved);
-                } catch (e) {
-                    inventory = [...INITIAL_INVENTORY];
-                    saveInventory();
-                }
-            } else {
-                inventory = [...INITIAL_INVENTORY];
-                saveInventory();
-            }
-        }
-
-        function syncUrlHash(timestampStr) {
-            try {
-                const payload = { updatedAt: timestampStr, items: inventory };
-                const newHash = encodeInventoryToHash(payload);
-                window.history.replaceState(null, '', '#' + newHash);
-            } catch (e) {}
-        }
-
-        function saveInventory(reasonLabel = '') {
-            const now = new Date();
-            const timeStr = now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }) + ' ' +
-                            now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
-                localStorage.setItem(STORAGE_KEY + '_last_saved', timeStr);
-                localStorage.setItem(CHANGELOG_STORAGE_KEY, JSON.stringify(changelog));
-            } catch (e) {}
-            syncUrlHash(timeStr);
-            updateAutoSaveBadge(timeStr);
-            if (reasonLabel) {
-                showToast(`${reasonLabel} • Guardado ${timeStr}`);
-            }
-        }
-
-        function updateAutoSaveBadge(timeStr) {
-            const badge = document.getElementById('autosave-status');
-            if (badge && timeStr) {
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Guardado ${timeStr}`;
-            }
-        }
-
-        function copyShareableLink() {
-            let now = '';
-            try { now = localStorage.getItem(STORAGE_KEY + '_last_saved') || ''; } catch (e) {}
-            if (!now) now = new Date().toLocaleTimeString('es-VE');
-            syncUrlHash(now);
-            const fullUrl = window.location.href;
-
-            document.getElementById('share-count').textContent = inventory.length;
-            document.getElementById('share-url-input').value = fullUrl;
-            document.getElementById('share-modal').classList.remove('hidden');
-            safeRefreshIcons();
-
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(fullUrl).then(() => {
-                    showToast('¡Enlace de consulta copiado al portapapeles!');
-                }).catch(() => {});
-            }
-        }
-
-        function copyShareInput() {
-            const input = document.getElementById('share-url-input');
-            input.select();
-            input.setSelectionRange(0, 99999);
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(input.value).then(() => showToast('Enlace copiado al portapapeles')).catch(() => {});
-            }
-        }
-
-        function closeShareModal() {
-            document.getElementById('share-modal').classList.add('hidden');
-        }
-
-        function downloadUpdatedHTML() {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para exportar el HTML');
-                return;
-            }
-            const docClone = document.documentElement.cloneNode(true);
-            const tbody = docClone.querySelector('#inventory-tbody');
-            if (tbody) tbody.innerHTML = '';
-            const locFilter = docClone.querySelector('#filter-location');
-            if (locFilter) locFilter.innerHTML = '<option value="">Todas las Ubicaciones</option>';
-            ['#shared-banner', '#share-modal', '#pin-modal', '#vehicle-modal', '#invoice-modal', '#confirm-modal', '#shift-modal'].forEach(sel => {
-                const el = docClone.querySelector(sel);
-                if (el) el.classList.add('hidden');
-            });
-
-            let htmlText = '<!DOCTYPE html>\n' + docClone.outerHTML;
-            const serializedInventory = JSON.stringify(inventory, null, 12);
-            htmlText = htmlText.replace(
-                /const INITIAL_INVENTORY = \[[\s\S]*?\];/,
-                `const INITIAL_INVENTORY = ${serializedInventory};`
-            );
-
-            const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const fecha = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `Inventario_Vehiculos_Actualizado_${fecha}.html`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Archivo HTML actualizado descargado');
-        }
-
-        window.addEventListener('hashchange', () => {
-            const fromHash = decodeInventoryFromHash(window.location.hash);
-            if (fromHash && Array.isArray(fromHash.items)) {
-                inventory = fromHash.items;
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory)); } catch (e) {}
-                refreshDashboard();
-                showToast('Inventario actualizado desde el enlace');
-            }
+        cleanRows.push({
+          id: col0 || String(cleanRows.length + 1),
+          categoria: col1 || "Sin categoría",
+          marca: col2 || "Sin especificar",
+          modelo: col3 || "Sin especificar",
+          color: String(r[4] || "").trim() || "Sin especificar",
+          transmision: String(r[5] || "").trim() || "N/A",
+          placa: col6 || "Sin placa",
+          vin: String(r[7] || "").trim() || "Sin VIN",
+          ubicacion: String(r[8] || "").trim() || "Sin especificar",
+          km: String(r[9] || "").replace(/,/g, "").trim(),
+          cliente: String(r[10] || "").trim(),
+          notas: String(r[11] || "").trim()
         });
+      }
+      return cleanRows;
+    }
 
-        function toggleExportMenu() {
-            document.getElementById('export-menu').classList.toggle('hidden');
+    async function fetchLiveSheetData() {
+      const rawUrl = getSheetUrl();
+      if (!rawUrl) {
+        refreshUI();
+        return;
+      }
+
+      const icon = document.getElementById("refreshIcon");
+      icon.classList.add("animate-spin");
+
+      try {
+        let rows = [];
+        const sheetId = extractSheetId(rawUrl);
+
+        if (sheetId) {
+          rows = await fetchViaJsonp(sheetId, "Inventario Actualizado");
+        } else {
+          const csvUrl = rawUrl.includes("output=csv")
+            ? rawUrl
+            : `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}output=csv`;
+          rows = await fetchViaCsv(csvUrl);
         }
 
-        function closeExportMenu() {
-            document.getElementById('export-menu').classList.add('hidden');
+        const cleanRows = parseInventoryRows(rows);
+        if (cleanRows.length > 0) {
+          rawInventory = cleanRows;
+          showError("");
+          updateSyncStatus(true, `En Vivo (${cleanRows.length} unidades)`);
+          const now = new Date();
+          document.getElementById("lastUpdated").textContent = now.toLocaleTimeString("es-VE", {
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
         }
+        refreshUI();
+      } catch (err) {
+        console.error("Error sincronizando:", err);
+        updateSyncStatus(false, "Revisar enlace o publicación");
+        showError(`<strong>Aviso:</strong> ${err.message} Si ya es pública, prueba ir en Google Sheets a <strong>Archivo &gt; Compartir &gt; Publicar en la web</strong> (formato CSV) y pega ese enlace arriba.`);
+        refreshUI();
+      } finally {
+        setTimeout(() => icon.classList.remove("animate-spin"), 400);
+      }
+    }
 
-        window.addEventListener('click', function(e) {
-            const wrapper = document.getElementById('export-dropdown-wrapper');
-            if (wrapper && !wrapper.contains(e.target)) {
-                closeExportMenu();
+    function manualRefresh() {
+      fetchLiveSheetData();
+    }
+
+    function selectBrand(brand) {
+      activeBrand = brand;
+      document.getElementById("filterMarca").value = brand;
+      updateBrandButtonStyles();
+      applyFilters();
+    }
+
+    function onMarcaSelectChange() {
+      activeBrand = document.getElementById("filterMarca").value;
+      updateBrandButtonStyles();
+      applyFilters();
+    }
+
+    function updateBrandButtonStyles() {
+      const countAll = rawInventory.length;
+      const countRenault = rawInventory.filter(i => i.marca.toLowerCase() === "renault").length;
+      const countVw = rawInventory.filter(i => i.marca.toLowerCase() === "volkswagen").length;
+
+      document.getElementById("countBrandALL").textContent = countAll;
+      document.getElementById("countBrandRenault").textContent = countRenault;
+      document.getElementById("countBrandVolkswagen").textContent = countVw;
+
+      const mapBtns = {
+        ALL: "btnBrandALL",
+        Renault: "btnBrandRenault",
+        Volkswagen: "btnBrandVolkswagen"
+      };
+
+      Object.entries(mapBtns).forEach(([brandKey, btnId]) => {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        if (activeBrand === brandKey) {
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+        }
+      });
+    }
+
+    function selectKpiFilter(group) {
+      activeKpiGroup = (activeKpiGroup === group && group !== "ALL") ? "ALL" : group;
+      document.getElementById("filterCategoria").value = "ALL";
+      updateKpiButtonStyles();
+      applyFilters();
+      document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function onCategorySelectChange() {
+      activeKpiGroup = "ALL";
+      updateKpiButtonStyles();
+      applyFilters();
+    }
+
+    function updateKpiButtonStyles() {
+      const groups = ["ALL", "NUEVOS", "USADOS", "FACTURAR", "CONSIGNADOS"];
+      const brandPrefix = activeBrand === "ALL" ? "" : `${activeBrand} — `;
+      const labels = {
+        ALL: `${brandPrefix}Todo el inventario`,
+        NUEVOS: `${brandPrefix}Vehículos Nuevos (0 Km)`,
+        USADOS: `${brandPrefix}Vehículos Usados / Demo`,
+        FACTURAR: `${brandPrefix}Vehículos Por Facturar`,
+        CONSIGNADOS: `${brandPrefix}Vehículos Consignados`
+      };
+
+      groups.forEach(g => {
+        const btn = document.getElementById(`btnKpi${g}`);
+        if (btn) {
+          if (g === activeKpiGroup) btn.classList.add("active");
+          else btn.classList.remove("active");
+        }
+      });
+
+      document.getElementById("activeKpiLabel").textContent = `Mostrando: ${labels[activeKpiGroup] || "Filtro personalizado"}`;
+    }
+
+    function populateFilterOptions() {
+      const fillSelect = (id, key, defaultLabel) => {
+        const select = document.getElementById(id);
+        const currentVal = select.value;
+        const uniqueVals = [...new Set(rawInventory.map(item => item[key]).filter(Boolean))].sort();
+        select.innerHTML = `<option value="ALL">${defaultLabel}</option>` +
+          uniqueVals.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (uniqueVals.includes(currentVal)) select.value = currentVal;
+      };
+
+      fillSelect("filterMarca", "marca", "Todas las marcas");
+      fillSelect("filterCategoria", "categoria", "Todas las categorías");
+      fillSelect("filterUbicacion", "ubicacion", "Todas las ubicaciones");
+      fillSelect("filterTransmision", "transmision", "Todas");
+
+      if (activeBrand !== "ALL") {
+        document.getElementById("filterMarca").value = activeBrand;
+      }
+    }
+
+    function resetFilters() {
+      activeBrand = "ALL";
+      activeKpiGroup = "ALL";
+      updateBrandButtonStyles();
+      updateKpiButtonStyles();
+      document.getElementById("filterMarca").value = "ALL";
+      document.getElementById("filterCategoria").value = "ALL";
+      document.getElementById("filterUbicacion").value = "ALL";
+      document.getElementById("filterTransmision").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const marca = document.getElementById("filterMarca").value;
+      const categoria = document.getElementById("filterCategoria").value;
+      const ubicacion = document.getElementById("filterUbicacion").value;
+      const transmision = document.getElementById("filterTransmision").value;
+      const search = document.getElementById("filterSearch").value.toLowerCase().trim();
+
+      updateBrandButtonStyles();
+      updateKpiButtonStyles();
+
+      const brandBaseData = marca === "ALL"
+        ? rawInventory
+        : rawInventory.filter(item => item.marca.toLowerCase() === marca.toLowerCase());
+
+      updateKPIs(brandBaseData, marca);
+
+      const filtered = brandBaseData.filter(item => {
+        const catLower = item.categoria.toLowerCase();
+        if (activeKpiGroup === "NUEVOS" && !catLower.includes("nuevo")) return false;
+        if (activeKpiGroup === "USADOS" && !catLower.includes("usado")) return false;
+        if (activeKpiGroup === "FACTURAR" && !catLower.includes("facturar")) return false;
+        if (activeKpiGroup === "CONSIGNADOS" && !catLower.includes("consignado")) return false;
+
+        if (categoria !== "ALL" && item.categoria !== categoria) return false;
+        if (ubicacion !== "ALL" && item.ubicacion !== ubicacion) return false;
+        if (transmision !== "ALL" && item.transmision !== transmision) return false;
+        if (search) {
+          const hay = `${item.placa} ${item.vin} ${item.modelo} ${item.cliente} ${item.color} ${item.notas}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      currentFilteredData = filtered;
+      updateDetailHeader(filtered, marca);
+      updateCharts(filtered);
+      renderTable(filtered);
+    }
+
+    function updateDetailHeader(filtered, marca) {
+      const titleEl = document.getElementById("detalleTitle");
+      const badgeEl = document.getElementById("detalleBadge");
+      const subEl = document.getElementById("detalleSubtitle");
+
+      const brandTag = marca === "ALL" ? "Flota General" : `Marca ${marca}`;
+      const groupTitles = {
+        ALL: `Inventario Disponible — ${brandTag}`,
+        NUEVOS: `Nuevos (0 Km) Disponibles — ${brandTag}`,
+        USADOS: `Usados y Demo Disponibles — ${brandTag}`,
+        FACTURAR: `Por Facturar — ${brandTag}`,
+        CONSIGNADOS: `Consignados — ${brandTag}`
+      };
+
+      titleEl.textContent = groupTitles[activeKpiGroup] || `Detalle Filtrado — ${brandTag}`;
+      badgeEl.textContent = `${filtered.length} ${filtered.length === 1 ? "unidad" : "unidades"}`;
+
+      if (filtered.length > 0) {
+        const resumenModelos = countBy(filtered, "modelo")
+          .map(([mod, cant]) => `${cant} ${mod}`)
+          .join(" • ");
+        subEl.textContent = `Desglose disponible: ${resumenModelos}`;
+      } else {
+        subEl.textContent = "No se encontraron unidades con los criterios seleccionados.";
+      }
+    }
+
+    function updateKPIs(data, marca) {
+      const total = data.length;
+      const nuevos = data.filter(d => d.categoria.toLowerCase().includes("nuevo")).length;
+      const usados = data.filter(d => d.categoria.toLowerCase().includes("usado")).length;
+      const facturar = data.filter(d => d.categoria.toLowerCase().includes("facturar")).length;
+      const consignados = data.filter(d => d.categoria.toLowerCase().includes("consignado")).length;
+
+      document.getElementById("kpiTotalLabel").textContent = marca === "ALL" ? "Total Flota" : `Total ${marca}`;
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiNuevos").textContent = nuevos;
+      document.getElementById("kpiNuevosPct").textContent = total ? `${((nuevos / total) * 100).toFixed(1)}% de ${marca === "ALL" ? "la flota" : marca}` : "0%";
+      document.getElementById("kpiUsados").textContent = usados;
+      document.getElementById("kpiUsadosPct").textContent = total ? `${((usados / total) * 100).toFixed(1)}% de ${marca === "ALL" ? "la flota" : marca}` : "0%";
+      document.getElementById("kpiFacturar").textContent = facturar;
+      document.getElementById("kpiConsignados").textContent = consignados;
+    }
+
+    function countBy(arr, key) {
+      const map = {};
+      arr.forEach(item => {
+        const val = item[key] || "Sin especificar";
+        map[val] = (map[val] || 0) + 1;
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderOrUpdateChart(canvasId, type, labels, datasets, extraOptions = {}) {
+      if (charts[canvasId]) {
+        charts[canvasId].data.labels = labels;
+        charts[canvasId].data.datasets = datasets;
+        charts[canvasId].update();
+        return;
+      }
+
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      charts[canvasId] = new Chart(ctx, {
+        type,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: "#0c4a6e", font: { family: "Inter", size: 11 } }
             }
-        });
-
-        function toggleChartsVisibility() {
-            const grid = document.getElementById('charts-grid');
-            const text = document.getElementById('toggle-charts-text');
-            const icon = document.getElementById('toggle-charts-icon');
-            const isHidden = grid.classList.toggle('hidden');
-            text.textContent = isHidden ? 'Mostrar gráficos' : 'Ocultar gráficos';
-            icon.setAttribute('data-lucide', isHidden ? 'chevron-down' : 'chevron-up');
-            safeRefreshIcons();
-            if (!isHidden) updateCharts();
+          },
+          ...extraOptions
         }
+      });
+    }
 
-        function setTableDensity(mode) {
-            tableDensity = mode;
-            const btnNormal = document.getElementById('density-normal');
-            const btnCompact = document.getElementById('density-compact');
-            if (mode === 'compact') {
-                btnCompact.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-2xs transition-all';
-                btnNormal.className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800 transition-all';
-            } else {
-                btnNormal.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-2xs transition-all';
-                btnCompact.className = 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800 transition-all';
+    function handleChartClick(filterSelectId, labelValue) {
+      if (!labelValue) return;
+      activeKpiGroup = "ALL";
+      updateKpiButtonStyles();
+      const select = document.getElementById(filterSelectId);
+      if (select) {
+        select.value = select.value === labelValue ? "ALL" : labelValue;
+        applyFilters();
+        document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    function updateCharts(data) {
+      const catCounts = countBy(data, "categoria");
+      renderOrUpdateChart(
+        "chartCategoria", "doughnut",
+        catCounts.map(c => c[0]),
+        [{ data: catCounts.map(c => c[1]), backgroundColor: SKY_PALETTE, borderColor: "#ffffff", borderWidth: 2 }],
+        {
+          cutout: "62%",
+          plugins: { legend: { position: "right" } },
+          onClick: (_, elements) => {
+            if (elements.length > 0) handleChartClick("filterCategoria", catCounts[elements[0].index][0]);
+          }
+        }
+      );
+
+      const modCounts = countBy(data, "modelo");
+      renderOrUpdateChart(
+        "chartModelo", "bar",
+        modCounts.map(m => m[0]),
+        [{ label: "Unidades", data: modCounts.map(m => m[1]), backgroundColor: "#38bdf8", hoverBackgroundColor: "#0284c7", borderRadius: 6 }],
+        {
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1, color: "#0369a1" }, grid: { color: "#e0f2fe" } },
+            y: { ticks: { color: "#0c4a6e", font: { size: 11 } }, grid: { display: false } }
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              document.getElementById("filterSearch").value = modCounts[elements[0].index][0];
+              applyFilters();
+              document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
             }
-            renderTable();
+          }
         }
+      );
 
-        function copyText(text, label) {
-            if (!text || text === 'Sin placa' || text === 'Sin VIN') return;
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(text).then(() => showToast(`${label} copiado: ${text}`)).catch(() => {});
-            }
+      const ubiCounts = countBy(data, "ubicacion");
+      renderOrUpdateChart(
+        "chartUbicacion", "bar",
+        ubiCounts.map(u => u[0]),
+        [{ label: "Vehículos", data: ubiCounts.map(u => u[1]), backgroundColor: "#7dd3fc", borderColor: "#0284c7", borderWidth: 1, borderRadius: 6 }],
+        {
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: "#0369a1" }, grid: { color: "#e0f2fe" } },
+            x: { ticks: { color: "#0c4a6e", font: { size: 10 } }, grid: { display: false } }
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) handleChartClick("filterUbicacion", ubiCounts[elements[0].index][0]);
+          }
         }
+      );
 
-        function isVehicleIncomplete(v) {
-            const noLoc = !v.location || v.location.trim() === '' || v.location.toLowerCase() === 'sin especificar';
-            const noColor = !v.color || v.color.trim() === '' || v.color.toLowerCase() === 'sin especificar';
-            const noPlate = !v.plate || v.plate.trim() === '' || v.plate.toLowerCase() === 'sin placa';
-            const noVin = !v.vin || v.vin.trim() === '' || v.vin.toLowerCase() === 'sin vin';
-            const missingInvoiceClient = v.category === 'Por Facturar' && (!v.client || v.client.trim() === '');
-            return noLoc || noColor || noPlate || noVin || missingInvoiceClient;
+      const categoriasUnicas = [...new Set(data.map(d => d.categoria))];
+      const marcasUnicas = [...new Set(data.map(d => d.marca))];
+      const marcaColors = { "Renault": "#38bdf8", "Volkswagen": "#0369a1" };
+
+      const datasetsMarca = marcasUnicas.map((marca, idx) => ({
+        label: marca,
+        data: categoriasUnicas.map(cat => data.filter(d => d.categoria === cat && d.marca === marca).length),
+        backgroundColor: marcaColors[marca] || SKY_PALETTE[idx % SKY_PALETTE.length],
+        borderRadius: 5
+      }));
+
+      renderOrUpdateChart(
+        "chartMarcaCategoria", "bar",
+        categoriasUnicas,
+        datasetsMarca,
+        {
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: "#0369a1" }, grid: { color: "#e0f2fe" } },
+            x: { ticks: { color: "#0c4a6e" }, grid: { display: false } }
+          }
         }
+      );
 
-        function toggleIncompleteFilter() {
-            incompleteOnly = !incompleteOnly;
-            const btn = document.getElementById('incomplete-filter-btn');
-            if (incompleteOnly) {
-                btn.className = 'text-xs font-semibold text-amber-900 bg-amber-200 border border-amber-400 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors';
-            } else {
-                btn.className = 'text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors';
-            }
-            renderTable();
+      const transCounts = countBy(data, "transmision");
+      renderOrUpdateChart(
+        "chartTransmision", "pie",
+        transCounts.map(t => t[0]),
+        [{ data: transCounts.map(t => t[1]), backgroundColor: ["#0ea5e9", "#7dd3fc", "#bae6fd"], borderColor: "#ffffff", borderWidth: 2 }],
+        {
+          plugins: { legend: { position: "right" } },
+          onClick: (_, elements) => {
+            if (elements.length > 0) handleChartClick("filterTransmision", transCounts[elements[0].index][0]);
+          }
         }
+      );
 
-        function getCategoryBadge(category) {
-            switch (category) {
-                case 'Nuevos Renault':
-                    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">Nuevos Renault</span>`;
-                case 'Nuevos Volkswagen':
-                    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">Nuevos VW</span>`;
-                case 'Usados':
-                    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 border border-purple-200">Usados</span>`;
-                case 'Consignados':
-                    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Consignados</span>`;
-                case 'Por Facturar':
-                    return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>Por Facturar</span>`;
-                default:
-                    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(category)}</span>`;
-            }
+      const kmItems = data
+        .filter(d => d.km && !isNaN(Number(d.km)) && Number(d.km) > 0)
+        .sort((a, b) => Number(b.km) - Number(a.km));
+
+      renderOrUpdateChart(
+        "chartKilometraje", "bar",
+        kmItems.map(k => `${k.modelo} (${k.placa})`),
+        [{
+          label: "Kilómetros",
+          data: kmItems.map(k => Number(k.km)),
+          backgroundColor: "#0284c7",
+          hoverBackgroundColor: "#0ea5e9",
+          borderRadius: 6
+        }],
+        {
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { color: "#0369a1" }, grid: { color: "#e0f2fe" } },
+            y: { ticks: { color: "#0c4a6e", font: { size: 10 } }, grid: { display: false } }
+          }
         }
-
-        function getBrandPill(brand) {
-            const b = (brand || '').toLowerCase();
-            if (b.includes('renault')) {
-                return `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/80">Renault</span>`;
-            }
-            if (b.includes('volkswagen') || b === 'vw') {
-                return `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-sky-800 border border-sky-200/80">Volkswagen</span>`;
-            }
-            return `<span class="text-xs text-slate-500">${escapeHtml(brand)}</span>`;
-        }
-
-        function getColorDot(colorName) {
-            if (!colorName || colorName.toLowerCase() === 'sin especificar') {
-                return `<span class="w-3 h-3 rounded-full border border-dashed border-slate-400 bg-transparent inline-block shrink-0"></span>`;
-            }
-            const c = colorName.toLowerCase();
-            let bg = '#94a3b8';
-            let border = 'border-slate-300';
-
-            if (c.includes('blanco') || c.includes('blanca')) {
-                bg = '#ffffff';
-                border = 'border-slate-400';
-            } else if (c.includes('negro')) {
-                bg = '#1e293b';
-                border = 'border-slate-900';
-            } else if (c.includes('rojo')) {
-                bg = '#dc2626';
-                border = 'border-red-700';
-            } else if (c.includes('cassiope')) {
-                bg = '#52525b';
-                border = 'border-zinc-700';
-            } else if (c.includes('estrella')) {
-                bg = '#9ca3af';
-                border = 'border-gray-500';
-            } else if (c.includes('topacio')) {
-                bg = '#78716c';
-                border = 'border-stone-600';
-            } else if (c.includes('plata')) {
-                bg = '#d1d5db';
-                border = 'border-gray-400';
-            } else if (c.includes('gris')) {
-                bg = '#64748b';
-                border = 'border-slate-600';
-            } else if (c.includes('beis') || c.includes('beige')) {
-                bg = '#d6c7b2';
-                border = 'border-stone-400';
-            } else if (c.includes('azul')) {
-                bg = '#2563eb';
-                border = 'border-blue-700';
-            }
-
-            return `<span class="w-3 h-3 rounded-full border ${border} inline-block shrink-0 shadow-2xs" style="background-color: ${bg};"></span>`;
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function getBaseModelName(model) {
-            if (!model) return 'Otro';
-            const clean = model.split('(')[0].trim();
-            return clean.charAt(0).toUpperCase() + clean.slice(1);
-        }
-
-        function toggleKpiFilter(category) {
-            const select = document.getElementById('filter-category');
-            select.value = (select.value === category && category !== '') ? '' : category;
-            updateKpiActiveStyles();
-            renderTable();
-        }
-
-        function toggleTransFilter(trans) {
-            const select = document.getElementById('filter-transmission');
-            select.value = select.value === trans ? '' : trans;
-            renderTable();
-        }
-
-        function updateKpiActiveStyles() {
-            const currentCat = document.getElementById('filter-category').value;
-            const indicator = document.getElementById('active-kpi-indicator');
-
-            document.querySelectorAll('.kpi-card').forEach(card => {
-                card.classList.remove('ring-2', 'ring-slate-900', 'ring-offset-1', 'bg-slate-50');
-            });
-
-            if (currentCat) {
-                const activeCard = document.getElementById('kpi-card-' + currentCat);
-                if (activeCard) {
-                    activeCard.classList.add('ring-2', 'ring-slate-900', 'ring-offset-1');
-                }
-                indicator.textContent = `Filtrando: ${currentCat}`;
-                indicator.classList.remove('hidden');
-            } else {
-                const allCard = document.getElementById('kpi-card-ALL');
-                if (allCard) allCard.classList.add('ring-2', 'ring-slate-300');
-                indicator.classList.add('hidden');
-            }
-        }
-
-        function updateKPIs() {
-            const total = inventory.length;
-            const renault = inventory.filter(v => v.category === 'Nuevos Renault').length;
-            const vw = inventory.filter(v => v.category === 'Nuevos Volkswagen').length;
-            const usados = inventory.filter(v => v.category === 'Usados').length;
-            const consignados = inventory.filter(v => v.category === 'Consignados').length;
-            const facturar = inventory.filter(v => v.category === 'Por Facturar').length;
-            const incCount = inventory.filter(isVehicleIncomplete).length;
-
-            const mt = inventory.filter(v => v.transmission === 'MT').length;
-            const cvt = inventory.filter(v => v.transmission === 'CVT').length;
-            const na = inventory.filter(v => v.transmission !== 'MT' && v.transmission !== 'CVT').length;
-
-            document.getElementById('kpi-total').textContent = total;
-            document.getElementById('kpi-renault').textContent = renault;
-            document.getElementById('kpi-vw').textContent = vw;
-            document.getElementById('kpi-usados').textContent = usados;
-            document.getElementById('kpi-consignados').textContent = consignados;
-            document.getElementById('kpi-facturar').textContent = facturar;
-            document.getElementById('incomplete-count').textContent = incCount;
-
-            const pct = (val) => total > 0 ? Math.round((val / total) * 100) + '% del total' : '0% del total';
-            document.getElementById('kpi-renault-pct').textContent = pct(renault);
-            document.getElementById('kpi-vw-pct').textContent = pct(vw);
-            document.getElementById('kpi-usados-pct').textContent = pct(usados);
-            document.getElementById('kpi-consignados-pct').textContent = pct(consignados);
-            document.getElementById('kpi-facturar-pct').textContent = pct(facturar);
-
-            document.getElementById('kpi-mt').textContent = mt;
-            document.getElementById('kpi-cvt').textContent = cvt;
-            document.getElementById('kpi-na').textContent = `${na} sin especificar`;
-        }
-
-        function getAllKnownLocations() {
-            const fromData = inventory.map(v => v.location && v.location.trim() !== '' ? v.location.trim() : 'Sin especificar');
-            return [...new Set([...STANDARD_LOCATIONS, ...fromData])].sort();
-        }
-
-        function updateLocationFilterOptions() {
-            const select = document.getElementById('filter-location');
-            const currentVal = select.value;
-            const locations = [...new Set(inventory.map(v => v.location || 'Sin especificar'))].sort();
-
-            select.innerHTML = '<option value="">Todas las Ubicaciones</option>';
-            locations.forEach(loc => {
-                const opt = document.createElement('option');
-                opt.value = loc;
-                opt.textContent = loc;
-                select.appendChild(opt);
-            });
-
-            if (locations.includes(currentVal)) {
-                select.value = currentVal;
-            }
-        }
-
-        function renderHoverVehicleDetail(heading, badgeText, vehicles, filterAction) {
-            const titleEl = document.getElementById('hover-detail-title');
-            const badgeEl = document.getElementById('hover-detail-badge');
-            const contentEl = document.getElementById('hover-detail-content');
-            const filterBtn = document.getElementById('hover-detail-filter-btn');
-            if (!titleEl || !badgeEl || !contentEl) return;
-
-            pendingHoverFilter = filterAction || null;
-            titleEl.textContent = heading;
-            badgeEl.textContent = badgeText;
-
-            if (filterBtn) {
-                if (pendingHoverFilter && vehicles && vehicles.length > 0) {
-                    filterBtn.classList.remove('hidden');
-                } else {
-                    filterBtn.classList.add('hidden');
-                }
-            }
-
-            if (!vehicles || vehicles.length === 0) {
-                contentEl.innerHTML = `<span class="text-slate-400">Sin unidades en este segmento.</span>`;
-                return;
-            }
-
-            contentEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-1">` + vehicles.map(v => {
-                const plate = v.plate && v.plate.trim() ? v.plate : 'Sin placa';
-                const vin = v.vin && v.vin.trim() ? v.vin : 'Sin VIN';
-                const color = v.color && v.color.trim() ? v.color : 'Sin especificar';
-                const loc = v.location && v.location.trim() ? v.location : 'Sin especificar';
-                const client = v.client && v.client.trim() ? ` • Asig: <strong>${escapeHtml(v.client)}</strong>` : '';
-                const km = v.km && v.km.toString().trim() ? ` • ${escapeHtml(v.km)} km` : '';
-                return `
-                    <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 flex flex-col justify-between shadow-2xs">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-slate-900">${escapeHtml(v.model)} <span class="font-normal text-slate-500">(${escapeHtml(v.brand)})</span></span>
-                            <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(plate)}</span>
-                        </div>
-                        <div class="text-[11px] text-slate-600 mt-1">
-                            Color: <strong>${escapeHtml(color)}</strong> • Caja: <strong>${escapeHtml(v.transmission || 'N/A')}</strong>${km}
-                        </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
-                            Ubicación: <strong class="text-slate-700">${escapeHtml(loc)}</strong> • VIN: <span class="font-mono">${escapeHtml(vin)}</span>${client}
-                        </div>
-                    </div>
-                `;
-            }).join('') + `</div>`;
-        }
-
-        function applyHoverFilterToTable() {
-            if (!pendingHoverFilter) return;
-            resetFilters();
-            if (pendingHoverFilter.type === 'model') {
-                document.getElementById('search-input').value = pendingHoverFilter.value;
-            } else if (pendingHoverFilter.type === 'category') {
-                document.getElementById('filter-category').value = pendingHoverFilter.value;
-            } else if (pendingHoverFilter.type === 'location') {
-                document.getElementById('filter-location').value = pendingHoverFilter.value;
-            }
-            renderTable();
-            document.getElementById('inventory-tbody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function updateCharts() {
-            renderCategoryDonutSVG();
-            renderModelBarsSVG();
-            renderLocationBarsSVG();
-        }
-
-        function renderCategoryDonutSVG() {
-            const container = document.getElementById('categoryChartContainer');
-            if (!container) return;
-
-            const catDefs = [
-                { full: 'Nuevos Renault', short: 'Nuevos RNLT', color: '#f59e0b' },
-                { full: 'Nuevos Volkswagen', short: 'Nuevos VW', color: '#3b82f6' },
-                { full: 'Usados', short: 'Usados', color: '#a855f7' },
-                { full: 'Consignados', short: 'Consignados', color: '#10b981' },
-                { full: 'Por Facturar', short: 'Por Facturar', color: '#f43f5e' }
-            ];
-
-            const items = catDefs.map(c => ({
-                ...c,
-                count: inventory.filter(v => v.category === c.full).length
-            }));
-            const total = items.reduce((acc, x) => acc + x.count, 0);
-
-            if (total === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-400 py-10">Sin unidades para graficar</div>`;
-                return;
-            }
-
-            const radius = 58;
-            const circumference = 2 * Math.PI * radius;
-            let offset = 0;
-
-            const circlesHtml = items.map(item => {
-                const frac = item.count / total;
-                const dash = frac * circumference;
-                const seg = `
-                    <circle cx="75" cy="75" r="${radius}" fill="transparent"
-                        stroke="${item.color}" stroke-width="22"
-                        stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}"
-                        stroke-dashoffset="${(-offset).toFixed(2)}"
-                        transform="rotate(-90 75 75)"
-                        class="cursor-pointer transition-opacity hover:opacity-80"
-                        onmouseenter="onHoverCategory('${escapeHtml(item.full)}')" />
-                `;
-                offset += dash;
-                return seg;
-            }).join('');
-
-            const legendHtml = items.map(item => `
-                <button type="button"
-                    onmouseenter="onHoverCategory('${escapeHtml(item.full)}')"
-                    onclick="toggleKpiFilter('${escapeHtml(item.full)}')"
-                    class="flex items-center justify-between gap-2 w-full text-left px-2 py-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
-                    <span class="flex items-center gap-2 text-xs text-slate-700 font-medium">
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
-                        <span>${escapeHtml(item.short)}</span>
-                    </span>
-                    <span class="text-xs font-bold text-slate-900">${item.count}</span>
-                </button>
-            `).join('');
-
-            container.innerHTML = `
-                <div class="flex items-center justify-between gap-4 w-full">
-                    <div class="relative shrink-0">
-                        <svg width="150" height="150" viewBox="0 0 150 150">
-                            <circle cx="75" cy="75" r="${radius}" fill="transparent" stroke="#f1f5f9" stroke-width="22"></circle>
-                            ${circlesHtml}
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                            <span class="text-lg font-bold text-slate-900">${total}</span>
-                            <span class="text-[10px] text-slate-400 uppercase font-semibold">Unidades</span>
-                        </div>
-                    </div>
-                    <div class="flex-1 space-y-0.5">${legendHtml}</div>
-                </div>
-            `;
-        }
-
-        function onHoverCategory(fullCat) {
-            const list = inventory.filter(v => v.category === fullCat);
-            renderHoverVehicleDetail(
-                `Categoría: ${fullCat}`,
-                `${list.length} unidad(es)`,
-                list,
-                { type: 'category', value: fullCat }
-            );
-        }
-
-        function renderModelBarsSVG() {
-            const container = document.getElementById('modelChartContainer');
-            if (!container) return;
-
-            const modelMap = {};
-            inventory.forEach(v => {
-                const m = getBaseModelName(v.model);
-                modelMap[m] = (modelMap[m] || 0) + 1;
-            });
-            const sorted = Object.entries(modelMap).sort((a, b) => b[1] - a[1]);
-            if (!sorted.length) {
-                container.innerHTML = `<div class="text-xs text-slate-400 py-10">Sin modelos para graficar</div>`;
-                return;
-            }
-
-            const maxVal = Math.max(...sorted.map(x => x[1]), 1);
-
-            const barsHtml = sorted.map(([modelName, count]) => {
-                const heightPct = Math.max(12, Math.round((count / maxVal) * 100));
-                return `
-                    <button type="button"
-                        onmouseenter="onHoverModel('${escapeHtml(modelName)}')"
-                        onclick="onHoverModel('${escapeHtml(modelName)}')"
-                        class="flex-1 min-w-[34px] flex flex-col items-center justify-end h-full group cursor-pointer focus:outline-none">
-                        <span class="text-[11px] font-bold text-slate-700 mb-1">${count}</span>
-                        <div class="w-full max-w-[26px] rounded-t-md bg-slate-800 group-hover:bg-blue-600 transition-colors" style="height: ${heightPct}%"></div>
-                        <span class="text-[10px] text-slate-600 font-medium mt-1.5 truncate max-w-[54px]" title="${escapeHtml(modelName)}">${escapeHtml(modelName)}</span>
-                    </button>
-                `;
-            }).join('');
-
-            container.innerHTML = `
-                <div class="w-full h-48 flex items-end justify-between gap-1.5 pt-4 border-b border-slate-200 pb-1 overflow-x-auto">
-                    ${barsHtml}
-                </div>
-            `;
-        }
-
-        function onHoverModel(mName) {
-            const list = inventory.filter(v => getBaseModelName(v.model) === mName);
-            renderHoverVehicleDetail(
-                `Inventario por Modelo: ${mName}`,
-                `${list.length} unidad(es) disponible(s)`,
-                list,
-                { type: 'model', value: mName }
-            );
-        }
-
-        function renderLocationBarsSVG() {
-            const container = document.getElementById('locationChartContainer');
-            if (!container) return;
-
-            const locMap = {};
-            inventory.forEach(v => {
-                const loc = v.location && v.location.trim() !== '' ? v.location.trim() : 'Sin especificar';
-                locMap[loc] = (locMap[loc] || 0) + 1;
-            });
-            const sorted = Object.entries(locMap).sort((a, b) => b[1] - a[1]);
-            if (!sorted.length) {
-                container.innerHTML = `<div class="text-xs text-slate-400 py-10">Sin ubicaciones para graficar</div>`;
-                return;
-            }
-
-            const maxVal = Math.max(...sorted.map(x => x[1]), 1);
-
-            const rowsHtml = sorted.map(([locName, count]) => {
-                const widthPct = Math.max(10, Math.round((count / maxVal) * 100));
-                return `
-                    <button type="button"
-                        onmouseenter="onHoverLocation('${escapeHtml(locName)}')"
-                        onclick="onHoverLocation('${escapeHtml(locName)}')"
-                        class="w-full flex items-center gap-2 py-1 text-left group cursor-pointer hover:bg-slate-50 rounded px-1 transition-colors">
-                        <span class="w-28 text-[11px] font-medium text-slate-700 truncate shrink-0" title="${escapeHtml(locName)}">${escapeHtml(locName)}</span>
-                        <div class="flex-1 bg-slate-100 rounded-full h-3 overflow-hidden">
-                            <div class="h-3 rounded-full bg-sky-600 group-hover:bg-blue-700 transition-all" style="width: ${widthPct}%"></div>
-                        </div>
-                        <span class="w-6 text-right text-[11px] font-bold text-slate-800 shrink-0">${count}</span>
-                    </button>
-                `;
-            }).join('');
-
-            container.innerHTML = `
-                <div class="w-full max-h-52 overflow-y-auto space-y-0.5 pr-1">
-                    ${rowsHtml}
-                </div>
-            `;
-        }
-
-        function onHoverLocation(locName) {
-            const list = inventory.filter(v => (v.location && v.location.trim() !== '' ? v.location.trim() : 'Sin especificar') === locName);
-            renderHoverVehicleDetail(
-                `Ubicación / Estado: ${locName}`,
-                `${list.length} unidad(es)`,
-                list,
-                { type: 'location', value: locName }
-            );
-        }
-
-        function sortBy(field) {
-            if (sortState.field === field) {
-                sortState.asc = !sortState.asc;
-            } else {
-                sortState.field = field;
-                sortState.asc = true;
-            }
-            ['category', 'model', 'color', 'transmission', 'plate', 'location'].forEach(f => {
-                const el = document.getElementById('sort-icon-' + f);
-                if (el) el.textContent = f === field ? (sortState.asc ? '↑' : '↓') : '↕';
-            });
-            renderTable();
-        }
-
-        function updateLocationInline(id, newLocation) {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para cambiar ubicaciones');
-                renderTable();
-                return;
-            }
-            const index = inventory.findIndex(v => v.id === id);
-            if (index === -1) return;
-            const vehicle = inventory[index];
-            const prevLoc = vehicle.location || 'Sin especificar';
-            vehicle.location = newLocation;
-            vehicle.lastMoved = getNowStamp();
-            saveInventory();
-            addModificationLog(
-                'ubicacion',
-                `${vehicle.brand} ${vehicle.model} (${vehicle.plate || 'Sin placa'}) cambió de ubicación`,
-                `${prevLoc} → ${newLocation}`
-            );
-            updateLocationFilterOptions();
-            updateCharts();
-            renderTable();
-            showToast(`${vehicle.model} (${vehicle.plate}) movido a "${newLocation}"`);
-        }
-
-        function getFilteredInventory() {
-            const search = document.getElementById('search-input').value.toLowerCase().trim();
-            const catFilter = document.getElementById('filter-category').value;
-            const brandFilter = document.getElementById('filter-brand').value;
-            const transFilter = document.getElementById('filter-transmission').value;
-            const locFilter = document.getElementById('filter-location').value;
-
-            updateKpiActiveStyles();
-
-            const hasActiveFilters = search || catFilter || brandFilter || transFilter || locFilter || incompleteOnly;
-            const clearBtn = document.getElementById('clear-filters-btn');
-            if (hasActiveFilters) {
-                clearBtn.classList.remove('hidden');
-                clearBtn.classList.add('inline-flex');
-            } else {
-                clearBtn.classList.add('hidden');
-                clearBtn.classList.remove('inline-flex');
-            }
-
-            let list = inventory.filter(v => {
-                if (incompleteOnly && !isVehicleIncomplete(v)) return false;
-                if (catFilter && v.category !== catFilter) return false;
-                if (brandFilter && v.brand.toLowerCase() !== brandFilter.toLowerCase()) return false;
-                if (transFilter && v.transmission !== transFilter) return false;
-                if (locFilter && (v.location || 'Sin especificar') !== locFilter) return false;
-
-                if (search) {
-                    const haystack = [
-                        v.brand, v.model, v.color, v.plate, v.vin, v.location, v.client, v.notes, v.category, v.lastMoved
-                    ].join(' ').toLowerCase();
-                    if (!haystack.includes(search)) return false;
-                }
-                return true;
-            });
-
-            if (sortState.field) {
-                list = [...list].sort((a, b) => {
-                    const valA = (a[sortState.field] || '').toString().toLowerCase();
-                    const valB = (b[sortState.field] || '').toString().toLowerCase();
-                    return sortState.asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
-                });
-            }
-
-            return list;
-        }
-
-        function renderTable() {
-            const filtered = getFilteredInventory();
-            const tbody = document.getElementById('inventory-tbody');
-            const emptyState = document.getElementById('empty-state');
-            const allLocations = getAllKnownLocations();
-
-            document.getElementById('showing-count').textContent = filtered.length;
-            document.getElementById('total-count').textContent = inventory.length;
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            const cellPad = tableDensity === 'compact' ? 'py-2 px-3' : 'py-3.5 px-4';
-
-            tbody.innerHTML = filtered.map(v => {
-                const colorText = v.color && v.color.trim() !== '' ? v.color : 'Sin especificar';
-                const isMissingColor = colorText.toLowerCase() === 'sin especificar';
-
-                const plateText = v.plate && v.plate.trim() !== '' ? v.plate : 'Sin placa';
-                const isMissingPlate = plateText.toLowerCase() === 'sin placa';
-
-                const vinText = v.vin && v.vin.trim() !== '' ? v.vin : 'Sin VIN';
-                const isMissingVin = vinText.toLowerCase() === 'sin vin';
-
-                const locText = v.location && v.location.trim() !== '' ? v.location : 'Sin especificar';
-                const isMissingLoc = locText.toLowerCase() === 'sin especificar';
-
-                let transBadge = `<span class="px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-500 border border-dashed border-slate-300">N/A</span>`;
-                if (v.transmission === 'MT') {
-                    transBadge = `<span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-800 text-white">MT</span>`;
-                } else if (v.transmission === 'CVT') {
-                    transBadge = `<span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-sky-100 text-sky-800 border border-sky-200">CVT</span>`;
-                }
-
-                const locOptionsHtml = allLocations.map(loc =>
-                    `<option value="${escapeHtml(loc)}" ${loc === locText ? 'selected' : ''}>${escapeHtml(loc)}</option>`
-                ).join('');
-
-                const locCellHtml = isEditMode
-                    ? `<div class="relative inline-flex items-center">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5 ${isMissingLoc ? 'text-amber-500' : 'text-slate-400'} absolute left-2 pointer-events-none"></i>
-                        <select onchange="updateLocationInline('${v.id}', this.value)" aria-label="Cambiar ubicación"
-                                class="pl-7 pr-6 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900/10 ${isMissingLoc ? 'bg-amber-50/70 border-dashed border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'}">
-                            ${locOptionsHtml}
-                        </select>
-                       </div>`
-                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${isMissingLoc ? 'bg-amber-50/70 border-dashed border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5 ${isMissingLoc ? 'text-amber-500' : 'text-slate-400'}"></i>
-                        ${escapeHtml(locText)}
-                       </span>`;
-
-                const movedHtml = v.lastMoved && v.lastMoved.trim() !== ''
-                    ? `<div class="text-[10px] text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="clock" class="w-2.5 h-2.5"></i>Movido: ${escapeHtml(v.lastMoved)}</div>`
-                    : '';
-
-                let detailsHtml = [];
-                if (v.km && v.km.toString().trim() !== '') {
-                    const formattedKm = Number(v.km) ? Number(v.km).toLocaleString('es-VE') + ' km' : escapeHtml(v.km) + ' km';
-                    detailsHtml.push(`<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md"><i data-lucide="gauge" class="w-3 h-3 text-slate-500"></i>${formattedKm}</span>`);
-                }
-                if (v.client && v.client.trim() !== '') {
-                    detailsHtml.push(`<div class="text-xs font-medium text-slate-800 flex items-center gap-1 mt-0.5"><i data-lucide="user" class="w-3 h-3 text-slate-400"></i>${escapeHtml(v.client)}</div>`);
-                }
-                if (v.notes && v.notes.trim() !== '') {
-                    detailsHtml.push(`<div class="text-[11px] text-slate-500 italic mt-0.5">${escapeHtml(v.notes)}</div>`);
-                }
-                if (detailsHtml.length === 0) {
-                    detailsHtml.push(`<span class="text-xs text-slate-300">—</span>`);
-                }
-
-                const actionsHtml = isEditMode
-                    ? `<div class="inline-flex items-center gap-1">
-                        ${v.category !== 'Por Facturar' ? `
-                        <button type="button" onclick="openInvoiceModal('${v.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Apartar para Por Facturar">
-                            <i data-lucide="receipt" class="w-4 h-4"></i>
-                        </button>` : `
-                        <button type="button" onclick="releaseFromInvoice('${v.id}')" class="p-1.5 text-rose-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Liberar apartado de Por Facturar">
-                            <i data-lucide="undo-2" class="w-4 h-4"></i>
-                        </button>`}
-                        <button type="button" onclick="openVehicleModal('${v.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar detalles completos">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" onclick="confirmDeleteVehicle('${v.id}')" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar vehículo">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                       </div>`
-                    : `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200/70">
-                        <i data-lucide="lock" class="w-3 h-3"></i>Consulta
-                       </span>`;
-
-                return `
-                    <tr class="hover:bg-slate-50/90 transition-colors group">
-                        <td class="${cellPad} whitespace-nowrap">${getCategoryBadge(v.category)}</td>
-                        <td class="${cellPad}">
-                            <div class="font-bold text-slate-900 leading-tight">${escapeHtml(v.model)}</div>
-                            <div class="mt-0.5">${getBrandPill(v.brand)}</div>
-                        </td>
-                        <td class="${cellPad} whitespace-nowrap">
-                            <div class="flex items-center gap-2">
-                                ${getColorDot(colorText)}
-                                <span class="text-xs ${isMissingColor ? 'text-slate-400 italic' : 'font-medium text-slate-700'}">${escapeHtml(colorText)}</span>
-                            </div>
-                        </td>
-                        <td class="${cellPad} whitespace-nowrap">${transBadge}</td>
-                        <td class="${cellPad} whitespace-nowrap">
-                            <div class="flex items-center gap-1.5">
-                                ${isMissingPlate
-                                    ? `<span class="text-[11px] font-medium text-amber-700 bg-amber-50 border border-dashed border-amber-300 px-2 py-0.5 rounded">Sin placa</span>`
-                                    : `<button type="button" onclick="copyText('${escapeHtml(plateText)}', 'Placa')" class="font-mono text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded border border-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer">
-                                        ${escapeHtml(plateText)}
-                                        <i data-lucide="copy" class="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100"></i>
-                                       </button>`
-                                }
-                            </div>
-                            <div class="mt-1 flex items-center gap-1">
-                                ${isMissingVin
-                                    ? `<span class="text-[11px] text-slate-400 italic">Sin VIN</span>`
-                                    : `<button type="button" onclick="copyText('${escapeHtml(vinText)}', 'VIN')" class="font-mono text-[11px] text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer">
-                                        VIN: ${escapeHtml(vinText)}
-                                        <i data-lucide="copy" class="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100"></i>
-                                       </button>`
-                                }
-                            </div>
-                        </td>
-                        <td class="${cellPad} whitespace-nowrap">
-                            ${locCellHtml}
-                            ${movedHtml}
-                        </td>
-                        <td class="${cellPad}">${detailsHtml.join('')}</td>
-                        <td class="${cellPad} whitespace-nowrap text-right">${actionsHtml}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            safeRefreshIcons();
-        }
-
-        function openInvoiceModal(id) {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para apartar unidades');
-                return;
-            }
-            const vehicle = inventory.find(v => v.id === id);
-            if (!vehicle) return;
-            document.getElementById('invoice-vehicle-id').value = vehicle.id;
-            document.getElementById('invoice-vehicle-label').textContent = `${vehicle.brand} ${vehicle.model} • ${vehicle.plate}`;
-            document.getElementById('invoice-client-input').value = vehicle.client || '';
-            document.getElementById('invoice-notes-input').value = vehicle.notes || '';
-            document.getElementById('invoice-modal').classList.remove('hidden');
-            safeRefreshIcons();
-        }
-
-        function closeInvoiceModal() {
-            document.getElementById('invoice-modal').classList.add('hidden');
-        }
-
-        function confirmInvoiceReservation(e) {
-            e.preventDefault();
-            if (!isEditMode) return;
-            const id = document.getElementById('invoice-vehicle-id').value;
-            const index = inventory.findIndex(v => v.id === id);
-            if (index === -1) return;
-
-            const client = document.getElementById('invoice-client-input').value.trim();
-            const notes = document.getElementById('invoice-notes-input').value.trim();
-
-            const prevCat = inventory[index].category;
-            inventory[index].category = 'Por Facturar';
-            inventory[index].client = client;
-            if (notes) inventory[index].notes = notes;
-            inventory[index].lastMoved = getNowStamp();
-
-            saveInventory();
-            addModificationLog(
-                'facturar',
-                `${inventory[index].brand} ${inventory[index].model} (${inventory[index].plate || 'Sin placa'}) apartado Por Facturar`,
-                `Cliente: ${client}${prevCat ? ` (antes ${prevCat})` : ''}`
-            );
-            closeInvoiceModal();
-            refreshDashboard();
-            showToast(`${inventory[index].brand} ${inventory[index].model} apartado para facturar (${client})`);
-        }
-
-        function refreshDashboard() {
-            updateKPIs();
-            updateLocationFilterOptions();
-            updateCharts();
-            renderTable();
-        }
-
-        function openVehicleModal(id = null) {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para gestionar vehículos');
-                return;
-            }
-            const modal = document.getElementById('vehicle-modal');
-            const title = document.getElementById('modal-title');
-            const form = document.getElementById('vehicle-form');
-            form.reset();
-
-            if (id) {
-                const vehicle = inventory.find(v => v.id === id);
-                if (!vehicle) return;
-                title.textContent = 'Editar Vehículo';
-                document.getElementById('vehicle-id').value = vehicle.id;
-                document.getElementById('form-category').value = vehicle.category;
-                document.getElementById('form-brand').value = vehicle.brand;
-                document.getElementById('form-model').value = vehicle.model;
-                document.getElementById('form-color').value = vehicle.color === 'Sin especificar' ? '' : vehicle.color;
-                document.getElementById('form-transmission').value = vehicle.transmission || 'N/A';
-                document.getElementById('form-location').value = vehicle.location === 'Sin especificar' ? '' : vehicle.location;
-                document.getElementById('form-plate').value = vehicle.plate === 'Sin placa' ? '' : vehicle.plate;
-                document.getElementById('form-vin').value = vehicle.vin === 'Sin VIN' ? '' : vehicle.vin;
-                document.getElementById('form-km').value = vehicle.km || '';
-                document.getElementById('form-client').value = vehicle.client || '';
-                document.getElementById('form-notes').value = vehicle.notes || '';
-            } else {
-                title.textContent = 'Agregar Nuevo Vehículo';
-                document.getElementById('vehicle-id').value = '';
-                document.getElementById('form-brand').value = 'Renault';
-            }
-
-            modal.classList.remove('hidden');
-            safeRefreshIcons();
-        }
-
-        function closeVehicleModal() {
-            document.getElementById('vehicle-modal').classList.add('hidden');
-        }
-
-        function handleFormSubmit(e) {
-            e.preventDefault();
-            if (!isEditMode) return;
-            const id = document.getElementById('vehicle-id').value;
-            const existing = id ? inventory.find(v => v.id === id) : null;
-
-            const newCategory = document.getElementById('form-category').value;
-            const newLocation = document.getElementById('form-location').value.trim() || 'Sin especificar';
-            const movedChanged = !existing || existing.location !== newLocation || existing.category !== newCategory;
-
-            const vehicleData = {
-                id: id || 'v-' + Date.now(),
-                category: newCategory,
-                brand: document.getElementById('form-brand').value.trim(),
-                model: document.getElementById('form-model').value.trim(),
-                color: document.getElementById('form-color').value.trim() || 'Sin especificar',
-                transmission: document.getElementById('form-transmission').value,
-                location: newLocation,
-                plate: document.getElementById('form-plate').value.trim().toUpperCase() || 'Sin placa',
-                vin: document.getElementById('form-vin').value.trim().toUpperCase() || 'Sin VIN',
-                km: document.getElementById('form-km').value.trim(),
-                client: document.getElementById('form-client').value.trim(),
-                notes: document.getElementById('form-notes').value.trim(),
-                lastMoved: movedChanged ? getNowStamp() : (existing.lastMoved || '')
-            };
-
-            if (id) {
-                const index = inventory.findIndex(v => v.id === id);
-                if (index !== -1) {
-                    inventory[index] = vehicleData;
-                    addModificationLog(
-                        'editar',
-                        `Editado ${vehicleData.brand} ${vehicleData.model} (${vehicleData.plate || 'Sin placa'})`,
-                        `${vehicleData.category} • ${vehicleData.location}`
-                    );
-                    showToast('Vehículo actualizado y enlace sincronizado');
-                }
-            } else {
-                inventory.unshift(vehicleData);
-                addModificationLog(
-                    'agregar',
-                    `Agregado ${vehicleData.brand} ${vehicleData.model} (${vehicleData.plate || 'Sin placa'})`,
-                    `${vehicleData.category} • ${vehicleData.location}`
-                );
-            }
-
-            saveInventory(id ? 'Vehículo actualizado y guardado' : 'Vehículo agregado y guardado');
-            closeVehicleModal();
-            refreshDashboard();
-        }
-
-        function confirmDeleteVehicle(id) {
-            if (!isEditMode) {
-                showToast('Activa el modo edición con PIN para eliminar vehículos');
-                return;
-            }
-            const vehicle = inventory.find(v => v.id === id);
-            if (!vehicle) return;
-
-            const modal = document.getElementById('confirm-modal');
-            document.getElementById('confirm-title').textContent = 'Eliminar vehículo';
-            document.getElementById('confirm-message').textContent = `¿Estás seguro de eliminar el ${vehicle.brand} ${vehicle.model} (${vehicle.plate}) del inventario?`;
-
-            const iconBg = document.getElementById('confirm-icon-bg');
-            iconBg.className = 'p-3 rounded-full bg-red-100 text-red-600 shrink-0';
-
-            const btn = document.getElementById('confirm-action-btn');
-            btn.className = 'px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors shadow-2xs';
-            btn.textContent = 'Eliminar';
-
-            btn.onclick = () => {
-                const removed = inventory.find(v => v.id === id);
-                inventory = inventory.filter(v => v.id !== id);
-                if (removed) {
-                    addModificationLog(
-                        'eliminar',
-                        `Eliminado ${removed.brand} ${removed.model} (${removed.plate || 'Sin placa'})`,
-                        `${removed.category} • ${removed.location || 'Sin especificar'}`
-                    );
-                }
-                saveInventory('Vehículo eliminado y guardado');
-                closeConfirmModal();
-                refreshDashboard();
-            };
-
-            modal.classList.remove('hidden');
-            safeRefreshIcons();
-        }
-
-        function openRestoreModal() {
-            if (!isEditMode) return;
-            const modal = document.getElementById('confirm-modal');
-            document.getElementById('confirm-title').textContent = 'Restaurar inventario original';
-            document.getElementById('confirm-message').textContent = 'Se reemplazarán los cambios actuales por los 27 vehículos originales del documento de Google Drive. ¿Deseas continuar?';
-
-            const iconBg = document.getElementById('confirm-icon-bg');
-            iconBg.className = 'p-3 rounded-full bg-amber-100 text-amber-600 shrink-0';
-
-            const btn = document.getElementById('confirm-action-btn');
-            btn.className = 'px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors shadow-2xs';
-            btn.textContent = 'Restaurar datos';
-
-            btn.onclick = () => {
-                inventory = [...INITIAL_INVENTORY];
-                saveInventory();
-                addModificationLog(
-                    'restaurar',
-                    'Inventario restaurado a los 27 registros originales de Google Drive',
-                    ''
-                );
-                resetFilters();
-                closeConfirmModal();
-                refreshDashboard();
-                showToast('Inventario restaurado al documento de Drive');
-            };
-
-            modal.classList.remove('hidden');
-            safeRefreshIcons();
-        }
-
-        function closeConfirmModal() {
-            document.getElementById('confirm-modal').classList.add('hidden');
-        }
-
-        function resetFilters() {
-            incompleteOnly = false;
-            const incBtn = document.getElementById('incomplete-filter-btn');
-            if (incBtn) {
-                incBtn.className = 'text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors';
-            }
-            document.getElementById('search-input').value = '';
-            document.getElementById('filter-category').value = '';
-            document.getElementById('filter-brand').value = '';
-            document.getElementById('filter-transmission').value = '';
-            document.getElementById('filter-location').value = '';
-            sortState = { field: null, asc: true };
-            renderTable();
-        }
-
-        function exportToExcel() {
-            if (typeof XLSX === 'undefined') {
-                showToast('Error: No se pudo cargar la librería de Excel');
-                return;
-            }
-
-            const rows = inventory.map((v, index) => ({
-                '#': index + 1,
-                'Categoría': v.category || '',
-                'Marca': v.brand || '',
-                'Modelo': v.model || '',
-                'Color': v.color || '',
-                'Transmisión': v.transmission || '',
-                'Placa': v.plate || '',
-                'VIN / Serial': v.vin || '',
-                'Ubicación / Estado': v.location || '',
-                'Kilometraje': v.km !== '' && !isNaN(Number(v.km)) ? Number(v.km) : (v.km || ''),
-                'Cliente / Asignación': v.client || '',
-                'Notas': v.notes || '',
-                'Último Movimiento': v.lastMoved || ''
-            }));
-
-            const wsInventario = XLSX.utils.json_to_sheet(rows);
-            wsInventario['!cols'] = [
-                { wch: 5 }, { wch: 20 }, { wch: 14 }, { wch: 24 },
-                { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 22 },
-                { wch: 20 }, { wch: 14 }, { wch: 22 }, { wch: 26 }, { wch: 18 }
-            ];
-
-            const categories = ['Nuevos Renault', 'Nuevos Volkswagen', 'Usados', 'Consignados', 'Por Facturar'];
-            const total = inventory.length;
-            const summaryRows = categories.map(cat => {
-                const count = inventory.filter(v => v.category === cat).length;
-                return {
-                    'Categoría': cat,
-                    'Unidades': count,
-                    'Porcentaje': total > 0 ? ((count / total) * 100).toFixed(1) + '%' : '0%'
-                };
-            });
-            summaryRows.push({ 'Categoría': 'TOTAL FLOTA', 'Unidades': total, 'Porcentaje': '100.0%' });
-
-            const wsResumen = XLSX.utils.json_to_sheet(summaryRows);
-            wsResumen['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 14 }];
-
-            const locMap = {};
-            inventory.forEach(v => {
-                const loc = v.location && v.location.trim() !== '' ? v.location.trim() : 'Sin especificar';
-                locMap[loc] = (locMap[loc] || 0) + 1;
-            });
-            const locRows = Object.entries(locMap)
-                .sort((a, b) => b[1] - a[1])
-                .map(([loc, count]) => ({
-                    'Ubicación / Estado': loc,
-                    'Unidades': count
-                }));
-            const wsUbicaciones = XLSX.utils.json_to_sheet(locRows);
-            wsUbicaciones['!cols'] = [{ wch: 24 }, { wch: 12 }];
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, wsInventario, 'Inventario Actualizado');
-            XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen Categorías');
-            XLSX.utils.book_append_sheet(wb, wsUbicaciones, 'Por Ubicación');
-
-            const fecha = new Date().toISOString().slice(0, 10);
-            XLSX.writeFile(wb, `Inventario_Vehiculos_Actualizado_${fecha}.xlsx`);
-            showToast('Excel (.xlsx) actualizado descargado');
-        }
-
-        function exportToCSV() {
-            const headers = ['Categoría', 'Marca', 'Modelo', 'Color', 'Transmisión', 'Placa', 'VIN / Serial', 'Ubicación / Estado', 'Kilometraje', 'Cliente / Asignación', 'Notas', 'Último Movimiento'];
-            const rows = inventory.map(v => [
-                v.category, v.brand, v.model, v.color, v.transmission,
-                v.plate, v.vin, v.location, v.km, v.client, v.notes, v.lastMoved
-            ].map(field => `"${(field || '').toString().replace(/"/g, '""')}"`).join(','));
-
-            const csvContent = '﻿' + [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.setAttribute('href', url);
-            link.setAttribute('download', `Inventario_Vehiculos_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast('Archivo CSV descargado');
-        }
-
-        function exportBackupJSON() {
-            if (!isEditMode) return;
-            const dataStr = JSON.stringify(inventory, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `Respaldo_Inventario_${new Date().toISOString().slice(0,10)}.json`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast('Respaldo JSON descargado');
-        }
-
-        function importBackupJSON(event) {
-            if (!isEditMode) return;
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported) && imported.length > 0 && imported[0].model) {
-                        inventory = imported;
-                        saveInventory();
-                        resetFilters();
-                        refreshDashboard();
-                        showToast(`Respaldo cargado (${inventory.length} vehículos)`);
-                    } else {
-                        showToast('El archivo no tiene un formato de inventario válido');
-                    }
-                } catch (err) {
-                    showToast('Error al leer el archivo de respaldo');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        let toastTimeout;
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        document.getElementById('form-category').addEventListener('change', function(e) {
-            const brandInput = document.getElementById('form-brand');
-            if (e.target.value === 'Nuevos Renault') brandInput.value = 'Renault';
-            if (e.target.value === 'Nuevos Volkswagen') brandInput.value = 'Volkswagen';
-        });
-
-        ['search-input', 'filter-category', 'filter-brand', 'filter-transmission', 'filter-location'].forEach(id => {
-            const el = document.getElementById(id);
-            el.addEventListener(id === 'search-input' ? 'input' : 'change', renderTable);
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            loadInventory();
-            loadChangelog();
-            let lastSaved = '';
-            try { lastSaved = localStorage.getItem(STORAGE_KEY + '_last_saved') || ''; } catch (e) {}
-            if (lastSaved) updateAutoSaveBadge(lastSaved);
-            updateKPIs();
-            updateLocationFilterOptions();
-            updateCharts();
-            initAccessMode();
-            safeRefreshIcons();
-        });
-    </script>
+      );
+    }
+
+    function openVehicleModal(index) {
+      const item = currentFilteredData[index];
+      if (!item) return;
+
+      document.getElementById("modalCategoria").textContent = item.categoria;
+      document.getElementById("modalTitulo").textContent = `${item.marca} ${item.modelo} — ${item.placa}`;
+
+      const fields = [
+        ["# Registro", item.id],
+        ["Marca", item.marca],
+        ["Modelo", item.modelo],
+        ["Color", item.color],
+        ["Transmisión", item.transmision],
+        ["Placa", item.placa],
+        ["VIN / Serial", item.vin],
+        ["Ubicación / Estado", item.ubicacion],
+        ["Kilometraje", item.km && !isNaN(Number(item.km)) ? Number(item.km).toLocaleString("es-VE") + " km" : "0 km / No registrado"],
+        ["Cliente / Asignación", item.cliente || "Disponible sin asignar"],
+        ["Notas", item.notas || "Sin observaciones"]
+      ];
+
+      document.getElementById("modalContenido").innerHTML = fields.map(([label, val]) => `
+        <div class="bg-sky-50/80 border border-sky-100 rounded-lg p-2.5 ${label === "Notas" ? "col-span-2" : ""}">
+          <span class="block text-[11px] font-semibold uppercase text-sky-600">${label}</span>
+          <span class="font-medium text-sky-950 break-all">${val}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("vehicleModal").classList.remove("hidden");
+    }
+
+    function closeVehicleModal(e) {
+      if (!e || e.target.id === "vehicleModal") {
+        document.getElementById("vehicleModal").classList.add("hidden");
+      }
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById("inventoryTableBody");
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-sky-600">No hay vehículos disponibles en esta selección.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map((item, idx) => `
+        <tr onclick="openVehicleModal(${idx})" title="Toca para ver la ficha completa" class="hover:bg-sky-100/70 transition cursor-pointer">
+          <td class="py-3 px-4 font-semibold text-sky-700">${item.id}</td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 border border-sky-200">
+              ${item.categoria}
+            </span>
+          </td>
+          <td class="py-3 px-4 font-medium">${item.marca}</td>
+          <td class="py-3 px-4 font-medium text-sky-900">${item.modelo}</td>
+          <td class="py-3 px-4 text-sky-800">${item.color}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200">
+              ${item.transmision}
+            </span>
+          </td>
+          <td class="py-3 px-4 font-mono text-xs font-semibold text-sky-900">${item.placa}</td>
+          <td class="py-3 px-4 font-mono text-xs text-sky-700">${item.vin}</td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-800">
+              ${item.ubicacion}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-xs text-sky-800">${item.km && !isNaN(Number(item.km)) ? Number(item.km).toLocaleString("es-VE") + " km" : "—"}</td>
+          <td class="py-3 px-4 text-xs text-sky-900">${item.cliente || item.notas || "—"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function refreshUI() {
+      populateFilterOptions();
+      applyFilters();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("csvUrlInput").value = getSheetUrl();
+      fetchLiveSheetData();
+
+      setInterval(() => {
+        fetchLiveSheetData();
+      }, 10000);
+    });
+  </script>
 </body>
 </html>
