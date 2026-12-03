@@ -75,12 +75,15 @@
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Inventario de Vehículos</h1>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <div class="bg-sky-700/40 backdrop-blur-sm border border-sky-300/30 rounded-lg px-3.5 py-2 text-xs">
           <span class="text-sky-100 block">Última sincronización:</span>
           <span id="lastUpdated" class="font-semibold text-white">Conectando...</span>
         </div>
-        <button onclick="manualRefresh()" class="bg-white text-sky-700 hover:bg-sky-50 font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm transition flex items-center gap-2 cursor-pointer">
+        <button onclick="copyShareableUrl()" class="bg-sky-800/60 hover:bg-sky-800 text-white border border-sky-300/40 font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+          Copiar Link Compartible
+        </button>
+        <button onclick="manualRefresh()" class="bg-white text-sky-700 hover:bg-sky-50 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-sm transition flex items-center gap-2 cursor-pointer">
           <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -337,8 +340,9 @@
   </div>
 
   <script>
+    // Si publicaste en la web como CSV, puedes pegar aquí ese enlace output=csv para que sea fijo para todos
     const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1iIKq2Qfou68u5xN9y0bkndwYhcukCve5BiycTk_twOA/edit";
-    const STORAGE_KEY = "inventario_sheet_url_v6";
+    const STORAGE_KEY = "inventario_sheet_url_v7";
 
     const SKY_PALETTE = [
       "#38bdf8", "#0284c7", "#7dd3fc", "#0ea5e9", "#22d3ee",
@@ -383,7 +387,24 @@
     let charts = {};
 
     function getSheetUrl() {
+      // 1. Prioridad: parámetro ?sheet=... en la URL compartida
+      const params = new URLSearchParams(window.location.search);
+      const paramSheet = params.get("sheet");
+      if (paramSheet) return paramSheet.trim();
+
+      // 2. Enlace guardado en el navegador
       return localStorage.getItem(STORAGE_KEY) || DEFAULT_SHEET_URL;
+    }
+
+    function copyShareableUrl() {
+      const currentSheet = document.getElementById("csvUrlInput").value.trim() || DEFAULT_SHEET_URL;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?sheet=${encodeURIComponent(currentSheet)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert("Enlace compartible copiado al portapapeles. Cualquier persona que abra este enlace verá tu hoja conectada en tiempo real.");
+      }).catch(() => {
+        prompt("Copia este enlace para compartirlo:", shareUrl);
+      });
     }
 
     function extractSheetId(url) {
@@ -421,7 +442,6 @@
         : "px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap";
     }
 
-    // Lectura JSONP sin bloqueo CORS del navegador
     function fetchViaJsonp(sheetId, sheetName) {
       return new Promise((resolve, reject) => {
         const callbackName = "gvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
@@ -429,7 +449,7 @@
         const timeout = setTimeout(() => {
           cleanup();
           reject(new Error("Tiempo de espera agotado al consultar Google Sheets."));
-        }, 10000);
+        }, 8000);
 
         function cleanup() {
           clearTimeout(timeout);
@@ -440,7 +460,7 @@
         window[callbackName] = (response) => {
           cleanup();
           if (!response || response.status === "error") {
-            reject(new Error("Google Sheets rechazó la consulta. Asegúrate de que el archivo sea público o esté publicado en la web."));
+            reject(new Error("Google Sheets rechazó la lectura directa."));
             return;
           }
           const table = response.table;
@@ -452,7 +472,7 @@
 
         script.onerror = () => {
           cleanup();
-          reject(new Error("No se pudo conectar con Google Sheets. Verifica en 'Compartir' que el acceso sea 'Cualquier persona con el enlace'."));
+          reject(new Error("Bloqueo de red al leer JSONP."));
         };
 
         script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&tqx=out:json;responseHandler:${callbackName}&_t=${Date.now()}`;
@@ -460,13 +480,12 @@
       });
     }
 
-    // Lectura CSV directa (si el usuario pegó un enlace /pub?output=csv)
     async function fetchViaCsv(csvUrl) {
       const sep = csvUrl.includes("?") ? "&" : "?";
       const res = await fetch(`${csvUrl}${sep}_t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      if (text.trim().startsWith("<!DOCTYPE html")) {
+      if (text.trim().startsWith("<!DOCTYPE html") || text.includes("accounts.google.com")) {
         throw new Error("El enlace devolvió HTML en lugar de CSV.");
       }
       return Papa.parse(text, { skipEmptyLines: true }).data;
@@ -527,7 +546,12 @@
         const sheetId = extractSheetId(rawUrl);
 
         if (sheetId) {
-          rows = await fetchViaJsonp(sheetId, "Inventario Actualizado");
+          try {
+            rows = await fetchViaJsonp(sheetId, "Inventario Actualizado");
+          } catch (e) {
+            // Fallback automático al exportador CSV directo
+            rows = await fetchViaCsv(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`);
+          }
         } else {
           const csvUrl = rawUrl.includes("output=csv")
             ? rawUrl
@@ -548,8 +572,8 @@
         refreshUI();
       } catch (err) {
         console.error("Error sincronizando:", err);
-        updateSyncStatus(false, "Revisar enlace o publicación");
-        showError(`<strong>Aviso:</strong> ${err.message} Si ya es pública, prueba ir en Google Sheets a <strong>Archivo &gt; Compartir &gt; Publicar en la web</strong> (formato CSV) y pega ese enlace arriba.`);
+        updateSyncStatus(false, "Modo Respaldo (Revisar publicación CSV)");
+        showError(`<strong>No se pudo leer en vivo:</strong> En Google Sheets ve a <strong>Archivo &gt; Compartir &gt; Publicar en la web</strong>, selecciona <strong>Inventario Actualizado</strong> y formato <strong>CSV</strong>, y pega ese enlace arriba.`);
         refreshUI();
       } finally {
         setTimeout(() => icon.classList.remove("animate-spin"), 400);
@@ -591,11 +615,8 @@
       Object.entries(mapBtns).forEach(([brandKey, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
-        if (activeBrand === brandKey) {
-          el.classList.add("active");
-        } else {
-          el.classList.remove("active");
-        }
+        if (activeBrand === brandKey) el.classList.add("active");
+        else el.classList.remove("active");
       });
     }
 
