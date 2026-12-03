@@ -24,7 +24,6 @@
     .brand-btn { transition: all 0.2s ease; cursor: pointer; }
     .brand-btn:hover { transform: translateY(-1px); border-color: #7dd3fc; }
     
-    /* Estados activos diferenciados por marca */
     .brand-btn.active-all {
       background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
       color: #ffffff;
@@ -117,7 +116,7 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-5">
 
     <!-- Panel Oculto de Configuración -->
     <section id="configDrawer" class="hidden no-print card-clean rounded-xl p-4 space-y-3 bg-sky-50/80 border-sky-200">
@@ -140,7 +139,7 @@
       <div id="syncErrorBox" class="hidden text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-3.5 py-2"></div>
     </section>
 
-    <!-- Selector de Marca (Identidad Diferenciada) + Semáforo Comercial -->
+    <!-- Selector de Marca + Semáforo Comercial -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-5 card-clean rounded-xl p-4 flex flex-col justify-between">
         <div class="mb-2.5 flex items-center justify-between">
@@ -209,6 +208,25 @@
       </div>
     </section>
 
+    <!-- Barra Flotante de Filtros Activos -->
+    <section id="activeFiltersBar" class="hidden no-print bg-sky-100/90 border border-sky-300 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-900 mr-1">Filtros activos:</span>
+        <div id="activeFilterChips" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="#detalleSection" class="bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+          Ver tabla abajo &darr;
+        </a>
+        <button onclick="resetFilters()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          Borrar todos los filtros
+        </button>
+      </div>
+    </section>
+
     <!-- KPIs por Categoría -->
     <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
       <button id="btnKpiALL" onclick="selectKpiFilter('ALL')" class="card-clean kpi-btn active rounded-xl p-4 border-l-4 border-l-sky-600">
@@ -260,12 +278,14 @@
     <!-- Gráficos Canvas Principales -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="card-clean rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Unidades por Modelo y Marca</h2>
-            <p class="text-xs text-slate-500">Cian/Ámbar: Renault • Azul cobalto: Volkswagen</p>
+            <p class="text-xs text-slate-500">Toca una barra para ver sus unidades disponibles</p>
           </div>
-          <span class="text-[11px] text-sky-600 font-medium no-print">Toca una barra</span>
+          <button id="clearChartModelo" onclick="clearChartFilter('modelo')" class="hidden no-print text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
         </div>
         <div class="relative h-72">
           <canvas id="chartModelo"></canvas>
@@ -273,12 +293,14 @@
       </div>
 
       <div class="card-clean rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Ubicación / Estado Físico</h2>
-            <p class="text-xs text-slate-500">Distribución actual en sedes y patios</p>
+            <p class="text-xs text-slate-500">Toca una barra para ver los vehículos en esa sede</p>
           </div>
-          <span class="text-[11px] text-sky-600 font-medium no-print">Toca una barra</span>
+          <button id="clearChartUbicacion" onclick="clearChartFilter('ubicacion')" class="hidden no-print text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
         </div>
         <div class="relative h-72">
           <canvas id="chartUbicacion"></canvas>
@@ -286,11 +308,14 @@
       </div>
 
       <div class="card-clean rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Composición por Categoría</h2>
-            <p class="text-xs text-slate-500">Unidades por segmento comercial</p>
+            <p class="text-xs text-slate-500">Toca un segmento para filtrar por categoría</p>
           </div>
+          <button id="clearChartCategoria" onclick="clearChartFilter('categoria')" class="hidden no-print text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
         </div>
         <div class="relative h-64">
           <canvas id="chartCategoria"></canvas>
@@ -298,11 +323,14 @@
       </div>
 
       <div class="card-clean rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Disponibilidad Comercial (Semáforo)</h2>
-            <p class="text-xs text-slate-500">Unidades libres para venta vs. en proceso u operativas</p>
+            <p class="text-xs text-slate-500">Toca un segmento para filtrar por disponibilidad</p>
           </div>
+          <button id="clearChartSemaforo" onclick="clearChartFilter('semaforo')" class="hidden no-print text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
         </div>
         <div class="relative h-64">
           <canvas id="chartSemaforo"></canvas>
@@ -322,7 +350,7 @@
             <p id="detalleSubtitle" class="text-xs text-slate-500 mt-0.5">Toca cualquier fila para abrir la ficha técnica del vehículo</p>
           </div>
           <button onclick="resetFilters()" class="no-print text-xs font-semibold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 px-3 py-1.5 rounded-lg transition cursor-pointer self-start sm:self-auto">
-            Limpiar filtros
+            Limpiar todos los filtros
           </button>
         </div>
 
@@ -384,7 +412,7 @@
     Chart.register(ChartDataLabels);
 
     const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1iIKq2Qfou68u5xN9y0bkndwYhcukCve5BiycTk_twOA/edit";
-    const STORAGE_KEY = "inventario_sheet_url_v10";
+    const STORAGE_KEY = "inventario_sheet_url_v12";
 
     const FALLBACK_DATA = [
       { id: "1", categoria: "Consignados", marca: "Volkswagen", modelo: "Saveiro", color: "Blanco", transmision: "MT", placa: "A70BL1R", vin: "6998", ubicacion: "San Ignacio", km: "", cliente: "", notas: "" },
@@ -421,6 +449,8 @@
     let currentFilteredData = [...FALLBACK_DATA];
     let activeBrand = "ALL";
     let activeKpiGroup = "ALL";
+    let activeExactCategory = "ALL";
+    let activeExactModel = "ALL";
     let activeSemaphore = "ALL";
     let charts = {};
 
@@ -650,20 +680,15 @@
       document.getElementById("countBrandRenault").textContent = rawInventory.filter(i => i.marca.toLowerCase() === "renault").length;
       document.getElementById("countBrandVolkswagen").textContent = rawInventory.filter(i => i.marca.toLowerCase() === "volkswagen").length;
 
-      const btnAll = document.getElementById("btnBrandALL");
-      const btnRen = document.getElementById("btnBrandRenault");
-      const btnVw = document.getElementById("btnBrandVolkswagen");
-
-      btnAll.classList.toggle("active-all", activeBrand === "ALL");
-      btnRen.classList.toggle("active-renault", activeBrand === "Renault");
-      btnVw.classList.toggle("active-vw", activeBrand === "Volkswagen");
+      document.getElementById("btnBrandALL").classList.toggle("active-all", activeBrand === "ALL");
+      document.getElementById("btnBrandRenault").classList.toggle("active-renault", activeBrand === "Renault");
+      document.getElementById("btnBrandVolkswagen").classList.toggle("active-vw", activeBrand === "Volkswagen");
     }
 
     function selectSemaphore(code) {
       activeSemaphore = activeSemaphore === code ? "ALL" : code;
       updateSemaphoreStyles();
-      applyFilters();
-      document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+      applyFilters(true);
     }
 
     function updateSemaphoreStyles() {
@@ -677,17 +702,31 @@
     }
 
     function selectKpiFilter(group) {
+      activeExactCategory = "ALL";
       activeKpiGroup = (activeKpiGroup === group && group !== "ALL") ? "ALL" : group;
       updateKpiStyles();
-      applyFilters();
-      document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+      applyFilters(true);
     }
 
     function updateKpiStyles() {
       ["ALL", "NUEVOS", "USADOS", "FACTURAR", "CONSIGNADOS"].forEach(g => {
         const btn = document.getElementById(`btnKpi${g}`);
-        if (btn) btn.classList.toggle("active", g === activeKpiGroup);
+        if (btn) btn.classList.toggle("active", g === activeKpiGroup && activeExactCategory === "ALL");
       });
+    }
+
+    function clearChartFilter(type) {
+      if (type === "modelo") activeExactModel = "ALL";
+      if (type === "ubicacion") document.getElementById("filterUbicacion").value = "ALL";
+      if (type === "categoria") {
+        activeExactCategory = "ALL";
+        activeKpiGroup = "ALL";
+      }
+      if (type === "semaforo") activeSemaphore = "ALL";
+      if (type === "transmision") document.getElementById("filterTransmision").value = "ALL";
+      if (type === "marca") activeBrand = "ALL";
+      if (type === "search") document.getElementById("filterSearch").value = "";
+      applyFilters(false);
     }
 
     function populateFilterOptions() {
@@ -707,17 +746,61 @@
     function resetFilters() {
       activeBrand = "ALL";
       activeKpiGroup = "ALL";
+      activeExactCategory = "ALL";
+      activeExactModel = "ALL";
       activeSemaphore = "ALL";
-      updateBrandStyles();
-      updateKpiStyles();
-      updateSemaphoreStyles();
       document.getElementById("filterUbicacion").value = "ALL";
       document.getElementById("filterTransmision").value = "ALL";
       document.getElementById("filterSearch").value = "";
-      applyFilters();
+      applyFilters(false);
     }
 
-    function applyFilters() {
+    function updateActiveFiltersBar() {
+      const ubicacion = document.getElementById("filterUbicacion").value;
+      const transmision = document.getElementById("filterTransmision").value;
+      const search = document.getElementById("filterSearch").value.trim();
+
+      document.getElementById("clearChartModelo").classList.toggle("hidden", activeExactModel === "ALL");
+      document.getElementById("clearChartUbicacion").classList.toggle("hidden", ubicacion === "ALL");
+      document.getElementById("clearChartCategoria").classList.toggle("hidden", activeExactCategory === "ALL" && activeKpiGroup === "ALL");
+      document.getElementById("clearChartSemaforo").classList.toggle("hidden", activeSemaphore === "ALL");
+
+      const chips = [];
+      if (activeBrand !== "ALL") chips.push({ label: `Marca: ${activeBrand}`, type: "marca" });
+      if (activeExactModel !== "ALL") chips.push({ label: `Modelo: ${activeExactModel}`, type: "modelo" });
+      if (ubicacion !== "ALL") chips.push({ label: `Ubicación: ${ubicacion}`, type: "ubicacion" });
+      if (activeExactCategory !== "ALL") {
+        chips.push({ label: `Categoría: ${activeExactCategory}`, type: "categoria" });
+      } else if (activeKpiGroup !== "ALL") {
+        const groupMap = { NUEVOS: "Nuevos (0 Km)", USADOS: "Usados / Demo", FACTURAR: "Por Facturar", CONSIGNADOS: "Consignados" };
+        chips.push({ label: `Categoría: ${groupMap[activeKpiGroup]}`, type: "categoria" });
+      }
+      if (activeSemaphore !== "ALL") {
+        const semMap = { VERDE: "Disponible Venta", AMBAR: "En Proceso", ROJO: "Operativo" };
+        chips.push({ label: `Semáforo: ${semMap[activeSemaphore]}`, type: "semaforo" });
+      }
+      if (transmision !== "ALL") chips.push({ label: `Transmisión: ${transmision}`, type: "transmision" });
+      if (search) chips.push({ label: `Búsqueda: "${search}"`, type: "search" });
+
+      const bar = document.getElementById("activeFiltersBar");
+      const container = document.getElementById("activeFilterChips");
+
+      if (chips.length === 0) {
+        bar.classList.add("hidden");
+        container.innerHTML = "";
+      } else {
+        bar.classList.remove("hidden");
+        container.innerHTML = chips.map(c => `
+          <button onclick="clearChartFilter('${c.type}')" title="Toca para quitar este filtro"
+            class="inline-flex items-center gap-1.5 bg-white hover:bg-sky-50 text-sky-950 border border-sky-300 text-xs font-semibold px-3 py-1 rounded-full transition cursor-pointer">
+            <span>${c.label}</span>
+            <span class="text-sky-600 font-bold text-sm leading-none">&times;</span>
+          </button>
+        `).join("");
+      }
+    }
+
+    function applyFilters(scrollToDetail = false) {
       const ubicacion = document.getElementById("filterUbicacion").value;
       const transmision = document.getElementById("filterTransmision").value;
       const search = document.getElementById("filterSearch").value.toLowerCase().trim();
@@ -725,6 +808,7 @@
       updateBrandStyles();
       updateKpiStyles();
       updateSemaphoreStyles();
+      updateActiveFiltersBar();
 
       const brandBase = activeBrand === "ALL"
         ? rawInventory
@@ -734,11 +818,16 @@
 
       const filtered = brandBase.filter(item => {
         const catLower = item.categoria.toLowerCase();
-        if (activeKpiGroup === "NUEVOS" && !catLower.includes("nuevo")) return false;
-        if (activeKpiGroup === "USADOS" && !catLower.includes("usado")) return false;
-        if (activeKpiGroup === "FACTURAR" && !catLower.includes("facturar")) return false;
-        if (activeKpiGroup === "CONSIGNADOS" && !catLower.includes("consignado")) return false;
+        if (activeExactCategory !== "ALL") {
+          if (item.categoria !== activeExactCategory) return false;
+        } else {
+          if (activeKpiGroup === "NUEVOS" && !catLower.includes("nuevo")) return false;
+          if (activeKpiGroup === "USADOS" && !catLower.includes("usado")) return false;
+          if (activeKpiGroup === "FACTURAR" && !catLower.includes("facturar")) return false;
+          if (activeKpiGroup === "CONSIGNADOS" && !catLower.includes("consignado")) return false;
+        }
 
+        if (activeExactModel !== "ALL" && item.modelo !== activeExactModel) return false;
         if (activeSemaphore !== "ALL" && getSemaphoreStatus(item).code !== activeSemaphore) return false;
         if (ubicacion !== "ALL" && item.ubicacion !== ubicacion) return false;
         if (transmision !== "ALL" && item.transmision !== transmision) return false;
@@ -753,6 +842,10 @@
       updateDetailHeader(filtered);
       updateCharts(filtered);
       renderTable(filtered);
+
+      if (scrollToDetail) {
+        document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+      }
     }
 
     function updateKPIsAndSemaphores(data) {
@@ -801,9 +894,11 @@
         FACTURAR: "Por Facturar",
         CONSIGNADOS: "Consignados"
       };
+      const catLabel = activeExactCategory !== "ALL" ? activeExactCategory : groupNames[activeKpiGroup];
+      const modLabel = activeExactModel !== "ALL" ? ` • ${activeExactModel}` : "";
       const semNames = { ALL: "", VERDE: " • Disponible Venta", AMBAR: " • En Proceso", ROJO: " • Operativo" };
 
-      titleEl.textContent = `${groupNames[activeKpiGroup]} — ${brandTag}${semNames[activeSemaphore]}`;
+      titleEl.textContent = `${catLabel} — ${brandTag}${modLabel}${semNames[activeSemaphore]}`;
       badgeEl.textContent = `${filtered.length} ${filtered.length === 1 ? "unidad" : "unidades"}`;
 
       if (filtered.length > 0) {
@@ -841,6 +936,9 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: { padding: { top: 20, right: 28 } },
+          onHover: (event, elements) => {
+            event.native.target.style.cursor = elements.length ? "pointer" : "default";
+          },
           plugins: {
             legend: {
               labels: { color: "#334155", font: { family: "Inter", size: 11 } }
@@ -852,7 +950,7 @@
     }
 
     function updateCharts(data) {
-      // 1. Modelos con color diferenciado según marca (Cian/Ámbar Renault vs Azul Cobalto VW)
+      // 1. Modelos (Usa chart.data.labels[idx] directamente para evitar índices desfasados)
       const modMap = {};
       data.forEach(item => {
         const mod = item.modelo || "Sin especificar";
@@ -891,19 +989,17 @@
             x: { beginAtZero: true, ticks: { stepSize: 1, color: "#475569" }, grid: { color: "#f1f5f9" } },
             y: { ticks: { color: "#1e293b", font: { size: 11, weight: "500" } }, grid: { display: false } }
           },
-          onClick: (_, elements) => {
+          onClick: (_, elements, chart) => {
             if (elements.length > 0) {
-              const mod = modEntries[elements[0].index][0];
-              const searchInput = document.getElementById("filterSearch");
-              searchInput.value = searchInput.value === mod ? "" : mod;
-              applyFilters();
-              document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+              const clickedMod = chart.data.labels[elements[0].index];
+              activeExactModel = activeExactModel === clickedMod ? "ALL" : clickedMod;
+              applyFilters(true);
             }
           }
         }
       );
 
-      // 2. Ubicación (Azul cielo neutro para no competir con semáforos)
+      // 2. Ubicación
       const ubiCounts = countBy(data, "ubicacion");
       renderOrUpdateChart(
         "chartUbicacion", "bar",
@@ -930,19 +1026,18 @@
             y: { beginAtZero: true, ticks: { stepSize: 1, color: "#475569" }, grid: { color: "#f1f5f9" } },
             x: { ticks: { color: "#1e293b", font: { size: 10 } }, grid: { display: false } }
           },
-          onClick: (_, elements) => {
+          onClick: (_, elements, chart) => {
             if (elements.length > 0) {
-              const ubi = ubiCounts[elements[0].index][0];
+              const clickedUbi = chart.data.labels[elements[0].index];
               const sel = document.getElementById("filterUbicacion");
-              sel.value = sel.value === ubi ? "ALL" : ubi;
-              applyFilters();
-              document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+              sel.value = sel.value === clickedUbi ? "ALL" : clickedUbi;
+              applyFilters(true);
             }
           }
         }
       );
 
-      // 3. Categoría con paleta diferenciada por marca y grises neutros
+      // 3. Categoría
       const catCounts = countBy(data, "categoria");
       const catColorMap = {
         "Nuevos Renault": "#0ea5e9",
@@ -970,11 +1065,19 @@
               font: { weight: "bold", size: 11 },
               formatter: (val) => (val > 0 ? val : "")
             }
+          },
+          onClick: (_, elements, chart) => {
+            if (elements.length > 0) {
+              const clickedCat = chart.data.labels[elements[0].index];
+              activeKpiGroup = "ALL";
+              activeExactCategory = activeExactCategory === clickedCat ? "ALL" : clickedCat;
+              applyFilters(true);
+            }
           }
         }
       );
 
-      // 4. Semáforo Comercial Exclusivo
+      // 4. Semáforo Comercial
       let v = 0, a = 0, r = 0;
       data.forEach(item => {
         const s = getSemaphoreStatus(item).code;
@@ -983,6 +1086,7 @@
         else r++;
       });
 
+      const semCodes = ["VERDE", "AMBAR", "ROJO"];
       renderOrUpdateChart(
         "chartSemaforo", "doughnut",
         ["Disponible Venta", "En Proceso (Fact./Consig.)", "Operativo (Demo/Taller)"],
@@ -1000,6 +1104,13 @@
               color: "#ffffff",
               font: { weight: "bold", size: 12 },
               formatter: (val) => (val > 0 ? val : "")
+            }
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedSem = semCodes[elements[0].index];
+              activeSemaphore = activeSemaphore === clickedSem ? "ALL" : clickedSem;
+              applyFilters(true);
             }
           }
         }
@@ -1103,7 +1214,7 @@
 
     function refreshUI() {
       populateFilterOptions();
-      applyFilters();
+      applyFilters(false);
     }
 
     window.addEventListener("DOMContentLoaded", () => {
